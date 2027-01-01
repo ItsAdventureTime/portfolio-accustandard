@@ -50,7 +50,7 @@ Receiving and collection allocation run inside database transactions with row lo
 
 The "Company letterhead" system is documented in [`DESIGN.md`](DESIGN.md). The palette uses white canvas, tinted rail (`#f3f5fb`), brand blue (`#2f4199`), brand navy (`#1b2a6b`), brand red (`#e51d24`, logo and lower header rule only), and semantic waiting, done, and problem pairs. Workflow status is always written in plain words through `src/lib/workflow.ts`. Archivo is vendored in `src/app/fonts/Archivo-Variable.woff2` under SIL OFL 1.1 with a provenance record, and the app makes zero requests to Google Fonts. Controls use 3px corners (0px on table frames) and minimum target heights of 36px with a mouse and 44px on touch devices.
 
-Browser QA for the Increment 06 letterhead redesign (desktop and mobile viewports, contrast, keyboard flow, print previews) belongs to the independent reviewer and has not run on `redesign/letterhead` yet.
+The first independent review of Increment 06 ran on 2027-01-02 against the Go API and PostgreSQL 18 and failed with two blockers, three major, and two minor findings. The fixes are on `redesign/letterhead`. A second review of the blockers and major findings passed on 2027-01-02 against the Go API and a fresh PostgreSQL 18 database.
 
 ## Demo and production boundary
 
@@ -61,6 +61,13 @@ Browser QA for the Increment 06 letterhead redesign (desktop and mobile viewport
 - Attachment authorization, idempotency keys, immutable audit retention, and a production migration chain remain outside this demo.
 
 ## Validation record
+
+### 2027-01-02 Increment 06 review fixes (`redesign/letterhead`)
+
+- `npm run lint`, `npx tsc --noEmit`, `npm run build`, and `cd backend && go vet ./... && go test ./...`: passed. A new test covers a General Manager stage that is pending together with the Board stage.
+- Browser check of the static build in offline mode: no sideways scroll on Dashboard, Purchase orders, and Receiving at 320, 375, 768, 1024, 1280, and 1440px. Double clicks approve one document, and the receiving form saves only from its last step.
+- Independent recheck with the live API and database: the General Manager, Board, and Admin approval order, single receive and approve requests, screen widths, and Reject rights passed.
+- Not run: Safari and Firefox, physical touch devices, paper or PDF print, the OrbStack image rebuild, and deployment.
 
 ### 2027-01-02 Increment 06 batch 1 (`redesign/letterhead`, pre-review implementer checks)
 

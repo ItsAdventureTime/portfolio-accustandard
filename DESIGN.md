@@ -138,7 +138,7 @@ One font family handles the entire interface: **Archivo** (variable `wght` 100â€
 
 ## Layout and shell
 
-- **Header:** Sticky white bar closed by the letterhead double rule (3px `brand-blue`, 2px gap, 3px `brand-red`). Holds the logo, command search trigger, `More tools` menu, role selector, and plain-text connection state (`live data` or `offline, not saved`). A full-width warning notice renders only while offline, paired with a polite live region for connection transitions.
+- **Header:** Sticky white bar closed by the letterhead double rule (3px `brand-blue`, 2px gap, 3px `brand-red`). Holds the logo, command search trigger, `More tools` menu, role selector, and plain-text connection state (`live data` or `offline, not saved`). Below 640px the menu button is hidden because **More** in the bottom bar opens the same menu. A full-width warning notice renders only while offline, paired with a polite live region for connection transitions.
 - **Side menu (â‰¥ 1024px):** Sticky 216px left rail on `canvas-tint` using `<nav>`, grouped lists, and `<a href="?view=...">` links with `aria-current="page"`. Zero counts and empty groups are hidden; non-zero counts carry spoken labels.
 - **Mobile navigation (< 1024px):** Drawer dialog and flat bottom bar (Dashboard, Stock, Scan, Quotes or Statements, More) with 12px labels and a 3px `brand-blue` top indicator on the active item. No viewport width shows both or neither.
 - **Main workspace:** 32px horizontal padding on desktop and 16px on phones. `scroll-padding-top` accounts for the sticky header height so focused elements are never obscured.
@@ -148,7 +148,7 @@ One font family handles the entire interface: **Archivo** (variable `wght` 100â€
 
 - Corners: 3px on buttons, inputs, selects, menus, and dialogs; 0px on table frames and mobile record cards.
 - Shadows: none on cards, tables, or controls; subtle shadow only under open menus and dialogs. No gradients.
-- Table density: 36px navy header row and 46px body rows on desktop. Below 768px, redesigned screens switch to stacked navy-headed cards so nothing scrolls horizontally.
+- Table density: 36px navy header row and 46px body rows on desktop. Below 1024px, redesigned screens switch to navy-headed cards (two columns from 768px). From 1024px to 1439px, tables drop their least urgent columns and show those values in the detail row, and long text wraps. Nothing scrolls horizontally from 320px up.
 - Control size: 36px minimum height with a mouse (`pointer: fine`) and 44px minimum height on touch devices (`@media (pointer: coarse)`).
 - Focus: 2px `brand-blue` outline with a 2px offset. On navy or blue fills, add a 2px white inner ring so focus stays clear on dark backgrounds.
 
@@ -156,6 +156,6 @@ One font family handles the entire interface: **Archivo** (variable `wght` 100â€
 
 - Shared pure functions in `src/lib/workflow.ts` provide consistent status labels, next steps, responsible roles, UTC dates (`Aug 10, 2026`, or `Not recorded` when empty or pre-1900), and two-decimal peso amounts (`â‚±495,000.00`).
 - Buttons name the exact action (`Approve PO`, `Approve request`, `Approve quotation`, `Match invoice`, `Receive goods`).
-- Approval happens in one click from an expanded detail row, never from a status label. Rejection asks for confirmation in an `AccessibleModal` (`role="alertdialog"`) without a reason field.
+- Approval happens in one click from an expanded detail row, never from a status label. Rejection asks for confirmation in an `AccessibleModal` (`role="alertdialog"`) without a reason field. Admin sees no Reject button because the server refuses it. After a decision, no other record opens, and approve and reject clicks are ignored for 600ms.
 - Sortable table headers follow the WAI-ARIA APG sortable table pattern: a button inside `<th>`, `aria-sort` on the active column only, and a direction arrow only there.
 - Print templates for quotations and statements of account keep their controlled wording and structure while adopting the vector logo, Archivo font, and letterhead colors.
