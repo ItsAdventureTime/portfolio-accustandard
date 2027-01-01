@@ -143,7 +143,7 @@ export const RFQDocumentPreviewModal: React.FC<RFQDocumentPreviewModalProps> = (
           {/* Printable A4 Page Frame */}
           <div className="bg-paper border border-rule-strong p-6 sm:p-10 space-y-6 rounded-sm max-w-3xl mx-auto font-sans text-ink" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
             {/* Header Identity */}
-            <div className="border-b-2 border-ledger-deep pb-4 flex justify-between items-start" style={{ borderBottom: '2px solid #3f4b49' }}>
+            <div className="border-b-2 border-brand-navy pb-4 flex justify-between items-start" style={{ borderBottom: '2px solid #1b2a6b' }}>
               <div>
                 <AccustandardLogo size="md" />
                 <p className="text-[11px] font-bold text-ink-3 mt-1 uppercase tracking-wider">
@@ -160,7 +160,7 @@ export const RFQDocumentPreviewModal: React.FC<RFQDocumentPreviewModalProps> = (
                 </p>
               </div>
               <div className="text-right">
-                <span className="px-3 py-1 bg-ledger-deep text-paper text-xs font-semibold rounded-sm uppercase tracking-wider inline-block" style={{ backgroundColor: '#3f4b49', color: '#ffffff' }}>
+                <span className="px-3 py-1 bg-brand-navy text-canvas text-xs font-semibold rounded-sm uppercase tracking-wider inline-block" style={{ backgroundColor: '#1b2a6b', color: '#ffffff' }}>
                   Request for Quotation
                 </span>
                 <p className="text-xs font-mono font-bold text-ink mt-1">Ref No: {data.rfqNo}</p>

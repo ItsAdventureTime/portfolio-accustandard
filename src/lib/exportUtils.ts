@@ -44,7 +44,7 @@ export function exportToExcel(filename: string, sheetName: string, rows: object[
 
   let tableHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">`;
   tableHtml += `<head><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>${sheetName}</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--><meta charset="utf-8"/></head>`;
-  tableHtml += `<body><table border="1"><thead><tr style="background-color:#3f4b49;color:#ffffff;font-weight:bold;">`;
+  tableHtml += `<body><table border="1"><thead><tr style="background-color:#1b2a6b;color:#ffffff;font-weight:bold;">`;
 
   keys.forEach((k) => {
     tableHtml += `<th style="padding:8px;">${k.toUpperCase()}</th>`;

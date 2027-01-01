@@ -147,7 +147,7 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
     <div
       id="printableQuotationDoc"
       className="print-page bg-paper p-6 sm:p-8 rounded-sm border border-rule-strong max-w-4xl mx-auto space-y-6 text-ink"
-      style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact', backgroundColor: '#ffffff', color: '#202622' }}
+      style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact', backgroundColor: '#ffffff', color: '#151a2d' }}
     >
       {/* Header Block */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b-2 border-board">
@@ -164,8 +164,8 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
         </div>
       </div>
 
-      {/* Working-paper rule */}
-      <div className="h-px w-full bg-board" style={{ backgroundColor: '#3f4b49' }} />
+      {/* Letterhead double rule */}
+      <div className="h-2 w-full border-t-[3px] border-t-brand-blue border-b-[3px] border-b-brand-red" />
 
       {/* Quotation Ref & Date */}
       <div className="text-right text-xs font-bold text-ink space-y-0.5">
@@ -188,24 +188,24 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
 
       {/* Product Description Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse border border-ink" style={{ border: '1px solid #202622' }}>
+        <table className="w-full text-left text-xs border-collapse border border-brand-navy" style={{ border: '1px solid #1b2a6b' }}>
           <thead>
-            <tr style={{ backgroundColor: '#f4f3ed', color: '#202622', fontWeight: 'bold' }} className="uppercase tracking-wider">
-              <th className="p-3 border border-rule-strong" style={{ border: '1px solid #8a8f86', color: '#202622' }}>PRODUCT DESCRIPTION</th>
-              <th className="p-3 border border-rule-strong text-center" style={{ border: '1px solid #8a8f86', color: '#202622' }}>PACKAGING</th>
-              <th className="p-3 border border-rule-strong text-right" style={{ border: '1px solid #8a8f86', color: '#202622' }}>UNIT PRICE (PHP)</th>
-              <th className="p-3 border border-rule-strong text-center no-print" style={{ border: '1px solid #8a8f86', color: '#202622', width: '48px' }}>ACTION</th>
+            <tr style={{ backgroundColor: '#1b2a6b', color: '#ffffff', fontWeight: 'bold' }} className="uppercase tracking-wider">
+              <th className="p-3 border border-brand-navy" style={{ border: '1px solid #1b2a6b', color: '#ffffff' }}>PRODUCT DESCRIPTION</th>
+              <th className="p-3 border border-brand-navy text-center" style={{ border: '1px solid #1b2a6b', color: '#ffffff' }}>PACKAGING</th>
+              <th className="p-3 border border-brand-navy text-right" style={{ border: '1px solid #1b2a6b', color: '#ffffff' }}>UNIT PRICE (PHP)</th>
+              <th className="p-3 border border-brand-navy text-center no-print" style={{ border: '1px solid #1b2a6b', color: '#ffffff', width: '48px' }}>ACTION</th>
             </tr>
           </thead>
           <tbody className="font-medium text-ink">
             {quoteItems.map((item, idx) => (
               <tr key={item.id || idx} className="hover:bg-paper-2 transition">
-                <td className="p-3 border border-rule-strong" style={{ border: '1px solid #8a8f86' }}>{item.description}</td>
-                <td className="p-3 border border-rule-strong text-center" style={{ border: '1px solid #8a8f86' }}>{item.packaging}</td>
-                <td className="p-3 border border-rule-strong text-right font-mono" style={{ border: '1px solid #8a8f86' }}>
+                <td className="p-3 border border-line" style={{ border: '1px solid #d9deee' }}>{item.description}</td>
+                <td className="p-3 border border-line text-center" style={{ border: '1px solid #d9deee' }}>{item.packaging}</td>
+                <td className="p-3 border border-line text-right font-mono" style={{ border: '1px solid #d9deee' }}>
                   ₱{Number(item.unitPrice || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                 </td>
-                <td className="p-3 border border-rule-strong text-center no-print" style={{ border: '1px solid #8a8f86' }}>
+                <td className="p-3 border border-line text-center no-print" style={{ border: '1px solid #d9deee' }}>
                   <button
                     type="button"
                     onClick={() => handleRemoveItem(item.id)}
@@ -220,11 +220,11 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
           </tbody>
           <tfoot>
             <tr className="bg-paper-3 font-semibold text-xs">
-              <td colSpan={2} className="p-3 border border-rule-strong text-right uppercase" style={{ border: '1px solid #8a8f86' }}>Total Proposal Value:</td>
-              <td className="p-3 border border-rule-strong text-right font-mono text-ledger-deep font-semibold text-sm" style={{ border: '1px solid #8a8f86' }}>
+              <td colSpan={2} className="p-3 border border-line text-right uppercase" style={{ border: '1px solid #d9deee' }}>Total Proposal Value:</td>
+              <td className="p-3 border border-line text-right font-mono text-brand-blue font-semibold text-sm" style={{ border: '1px solid #d9deee' }}>
                 ₱{totalQuotationAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
               </td>
-              <td className="p-3 border border-rule-strong no-print" style={{ border: '1px solid #8a8f86' }} />
+              <td className="p-3 border border-line no-print" style={{ border: '1px solid #d9deee' }} />
             </tr>
           </tfoot>
         </table>
@@ -251,9 +251,9 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
         </div>
       </div>
 
-      {/* Bottom working-paper rule */}
+      {/* Bottom letterhead double rule */}
       <div className="pt-8 space-y-3">
-        <div className="h-px w-full bg-board" style={{ backgroundColor: '#3f4b49' }} />
+        <div className="h-2 w-full border-t-[3px] border-t-brand-blue border-b-[3px] border-b-brand-red" />
         <p className="text-[10px] text-center text-ink-3 font-mono">
           AccuStandard Medical &amp; Diagnostic Supply Corp. &bull; Official Quotation Document &bull; demo-ops@accustandard.delegateops.business
         </p>

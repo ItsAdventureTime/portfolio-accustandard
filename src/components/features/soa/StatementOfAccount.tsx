@@ -349,7 +349,7 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
   const soaDocumentContent = (
     <div id="printable-soa-target" className="print-page w-[760px] min-w-[760px] mx-auto bg-paper p-8 border border-rule text-ink text-xs font-sans shrink-0" style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>
       {/* Header */}
-      <div className="flex justify-between items-start border-b-2 border-board pb-4 mb-6" style={{ borderBottom: '2px solid #3f4b49' }}>
+      <div className="flex justify-between items-start border-b-2 border-brand-navy pb-4 mb-6" style={{ borderBottom: '2px solid #1b2a6b' }}>
         <div>
           <AccustandardLogo size="lg" />
         </div>
@@ -364,12 +364,12 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
 
       {/* Title */}
       <div className="text-center mb-6">
-        <h2 className="text-xl font-semibold uppercase tracking-wider" style={{ color: '#202622' }}>STATEMENT OF ACCOUNT</h2>
+        <h2 className="text-xl font-semibold uppercase tracking-wider" style={{ color: '#1b2a6b' }}>STATEMENT OF ACCOUNT</h2>
         <p className="text-xs text-ink-3 font-bold">As of {statementDate}</p>
       </div>
 
       {/* Meta Grid */}
-      <div className="grid grid-cols-2 gap-4 mb-6 p-3 font-semibold leading-relaxed" style={{ border: '1px solid #d3cfc2', backgroundColor: '#f4f3ed' }}>
+      <div className="grid grid-cols-2 gap-4 mb-6 p-3 font-semibold leading-relaxed" style={{ border: '1px solid #d9deee', backgroundColor: '#f3f5fb' }}>
         <div>
           <p><span className="text-ink-3 uppercase text-[10px] block font-bold">CLIENT / BILL TO:</span> <span className="font-bold text-ink text-sm">{activeClient.name}</span></p>
           <p className="text-ink-3 font-medium">{activeClient.address}</p>
@@ -383,34 +383,34 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
 
       {/* Official printable table: keep controlled document columns unchanged. */}
       <div className="mb-6">
-        <table className="w-full border-collapse" style={{ border: '1px solid #202622', width: '100%' }}>
+        <table className="w-full border-collapse" style={{ border: '1px solid #1b2a6b', width: '100%' }}>
           <thead>
-            <tr style={{ backgroundColor: '#f4f3ed', color: '#202622', fontWeight: 'bold', fontSize: '10px', textAlign: 'center' }}>
-              <th style={{ border: '1px solid #8a8f86', padding: '6px 4px', color: '#202622' }}>SI No.</th>
-              <th style={{ border: '1px solid #8a8f86', padding: '6px 4px', color: '#202622' }}>DR No.</th>
-              <th style={{ border: '1px solid #8a8f86', padding: '6px 4px', color: '#202622' }}>SI Date</th>
-              <th style={{ border: '1px solid #8a8f86', padding: '6px 4px', color: '#202622' }}>Due Date</th>
-              <th style={{ border: '1px solid #8a8f86', padding: '6px 4px', color: '#202622' }}>Age</th>
-              <th style={{ border: '1px solid #8a8f86', padding: '6px 4px', color: '#202622' }}>SI Amount</th>
-              <th style={{ border: '1px solid #8a8f86', padding: '6px 4px', color: '#202622' }}>Amount Paid</th>
-              <th style={{ border: '1px solid #8a8f86', padding: '6px 4px', color: '#202622' }}>SI Balance</th>
-              <th style={{ border: '1px solid #8a8f86', padding: '6px 4px', color: '#202622' }}>Running Balance</th>
-              <th className="no-print" style={{ border: '1px solid #8a8f86', padding: '4px', color: '#202622', width: '60px' }}>Actions</th>
+            <tr style={{ backgroundColor: '#1b2a6b', color: '#ffffff', fontWeight: 'bold', fontSize: '10px', textAlign: 'center' }}>
+              <th style={{ border: '1px solid #1b2a6b', padding: '6px 4px', color: '#ffffff' }}>SI No.</th>
+              <th style={{ border: '1px solid #1b2a6b', padding: '6px 4px', color: '#ffffff' }}>DR No.</th>
+              <th style={{ border: '1px solid #1b2a6b', padding: '6px 4px', color: '#ffffff' }}>SI Date</th>
+              <th style={{ border: '1px solid #1b2a6b', padding: '6px 4px', color: '#ffffff' }}>Due Date</th>
+              <th style={{ border: '1px solid #1b2a6b', padding: '6px 4px', color: '#ffffff' }}>Age</th>
+              <th style={{ border: '1px solid #1b2a6b', padding: '6px 4px', color: '#ffffff' }}>SI Amount</th>
+              <th style={{ border: '1px solid #1b2a6b', padding: '6px 4px', color: '#ffffff' }}>Amount Paid</th>
+              <th style={{ border: '1px solid #1b2a6b', padding: '6px 4px', color: '#ffffff' }}>SI Balance</th>
+              <th style={{ border: '1px solid #1b2a6b', padding: '6px 4px', color: '#ffffff' }}>Running Balance</th>
+              <th className="no-print" style={{ border: '1px solid #1b2a6b', padding: '4px', color: '#ffffff', width: '60px' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {computedRows.map((row, idx) => (
               <tr key={row.id || idx} className="text-center font-medium hover:bg-ledger-soft/60 transition">
-                <td style={{ border: '1px solid #8a8f86', padding: '6px' }}>{row.salesInvoiceNo}</td>
-                <td style={{ border: '1px solid #8a8f86', padding: '6px' }}>{row.drNo}</td>
-                <td style={{ border: '1px solid #8a8f86', padding: '6px' }}>{formatDisplayDate(row.siDate)}</td>
-                <td style={{ border: '1px solid #8a8f86', padding: '6px' }}>{formatDisplayDate(row.dueDate)}</td>
-                <td style={{ border: '1px solid #8a8f86', padding: '6px', fontWeight: 'bold' }}>{row.age || row.ageDays}</td>
-                <td style={{ border: '1px solid #8a8f86', padding: '6px', textAlign: 'right', fontWeight: '600' }}>₱{Number(row.invoiceAmount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
-                <td style={{ border: '1px solid #8a8f86', padding: '6px', textAlign: 'right' }}>{row.amountPaid ? `₱${Number(row.amountPaid).toLocaleString('en-PH', { minimumFractionDigits: 2 })}` : '-'}</td>
-                <td style={{ border: '1px solid #8a8f86', padding: '6px', textAlign: 'right', fontWeight: '600' }}>₱{Number(row.invoiceBalance).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
-                <td style={{ border: '1px solid #8a8f86', padding: '6px', textAlign: 'right', fontWeight: '600' }}>₱{Number(row.runningBalance).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
-                <td className="no-print" style={{ border: '1px solid #8a8f86', padding: '4px', textAlign: 'center' }}>
+                <td style={{ border: '1px solid #d9deee', padding: '6px' }}>{row.salesInvoiceNo}</td>
+                <td style={{ border: '1px solid #d9deee', padding: '6px' }}>{row.drNo}</td>
+                <td style={{ border: '1px solid #d9deee', padding: '6px' }}>{formatDisplayDate(row.siDate)}</td>
+                <td style={{ border: '1px solid #d9deee', padding: '6px' }}>{formatDisplayDate(row.dueDate)}</td>
+                <td style={{ border: '1px solid #d9deee', padding: '6px', fontWeight: 'bold' }}>{row.age || row.ageDays}</td>
+                <td style={{ border: '1px solid #d9deee', padding: '6px', textAlign: 'right', fontWeight: '600' }}>₱{Number(row.invoiceAmount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+                <td style={{ border: '1px solid #d9deee', padding: '6px', textAlign: 'right' }}>{row.amountPaid ? `₱${Number(row.amountPaid).toLocaleString('en-PH', { minimumFractionDigits: 2 })}` : '-'}</td>
+                <td style={{ border: '1px solid #d9deee', padding: '6px', textAlign: 'right', fontWeight: '600' }}>₱{Number(row.invoiceBalance).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+                <td style={{ border: '1px solid #d9deee', padding: '6px', textAlign: 'right', fontWeight: '600' }}>₱{Number(row.runningBalance).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+                <td className="no-print" style={{ border: '1px solid #d9deee', padding: '4px', textAlign: 'center' }}>
                   <div className="flex items-center justify-center gap-1">
                     <button type="button" onClick={() => setEditingRow({ ...row })} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-ledger-deep hover:bg-ledger-soft transition cursor-pointer" title="Edit Invoice Entry" aria-label="Edit Invoice Entry"><Edit className="w-3.5 h-3.5" /></button>
                     <button type="button" onClick={() => handleDeleteRow(row.id || row.salesInvoiceNo, row.salesInvoiceNo)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded text-oxblood-deep hover:bg-oxblood-soft transition cursor-pointer" title="Delete Invoice Row" aria-label="Delete Invoice Row"><Trash2 className="w-3.5 h-3.5" /></button>
@@ -427,7 +427,7 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
         <div className="w-80 space-y-1">
           <div className="flex justify-between items-center py-0.5">
             <span className="font-bold uppercase text-ink">AMOUNT DUE (&gt;30 DAYS)</span>
-            <span className={`font-bold ${totalAmountDue > 0 ? 'text-oxblood-deep' : 'text-ink'}`} style={{ color: totalAmountDue > 0 ? '#6e2c28' : '#202622' }}>
+            <span className={`font-bold ${totalAmountDue > 0 ? 'text-problem' : 'text-ink'}`} style={{ color: totalAmountDue > 0 ? '#9f1219' : '#151a2d' }}>
               ₱{totalAmountDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
             </span>
           </div>
@@ -438,9 +438,9 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
             </span>
           </div>
 
-          <div className="flex justify-between items-center py-1.5 px-2 font-semibold text-sm" style={{ backgroundColor: '#f4f3ed', color: '#202622', borderTop: '2px solid #202622', borderBottom: '2px solid #202622' }}>
+          <div className="flex justify-between items-center py-1.5 px-2 font-semibold text-sm" style={{ backgroundColor: '#f3f5fb', color: '#151a2d', borderTop: '2px solid #1b2a6b', borderBottom: '2px solid #1b2a6b' }}>
             <span>Total Current Balance</span>
-            <span className="font-mono" style={{ borderBottom: '3px double #202622' }}>
+            <span className="font-mono" style={{ borderBottom: '3px double #1b2a6b' }}>
               ₱{totalCurrentBalance.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
             </span>
           </div>
@@ -450,7 +450,7 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
       {/* Signatory */}
       <div className="mt-8">
         <p className="text-xs text-ink-2 mb-6">Prepared By:</p>
-        <div className="border-b border-ink-2 w-48 mb-1" style={{ borderBottom: '1px solid #202622' }}>
+        <div className="border-b border-ink-2 w-48 mb-1" style={{ borderBottom: '1px solid #151a2d' }}>
           <p className="font-bold text-ink">{activeClient.preparedBy}</p>
         </div>
         <p className="text-xs text-ink-3">Accounting / Credit &amp; Collection Officer</p>

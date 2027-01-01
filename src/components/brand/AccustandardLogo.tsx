@@ -11,60 +11,43 @@ export const AccustandardLogo: React.FC<AccustandardLogoProps> = ({
   className = '',
   size = 'md',
 }) => {
-  const heightClasses = {
-    sm: 'h-8 sm:h-9',
-    md: 'h-10 sm:h-12',
-    lg: 'h-14 sm:h-16',
+  const widthClasses = {
+    sm: 'w-[172px]',
+    md: 'w-[220px] sm:w-[256px]',
+    lg: 'w-[240px] sm:w-[272px]',
   }[size];
 
   return (
     <div
-      className={`inline-flex items-center select-none ${className}`}
+      className={`inline-flex items-center select-none bg-canvas ${className}`}
       role="img"
-      aria-label="AccuStandard Medical & Diagnostic Supply"
+      aria-label="AccuStandard"
     >
       <svg
-        viewBox="0 0 260 60"
-        className={`${heightClasses} w-auto block`}
-        role="presentation"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="8 9 608 153"
+        className={`${widthClasses} h-auto min-w-[150px] block`}
         aria-hidden="true"
         focusable="false"
       >
-        <rect x="2" y="6" width="48" height="48" rx="4" fill="#3f4b49" />
+        <g fill="#2f4199" fillRule="evenodd">
+          <path d="M21.6 30H41.4L50.9 108H36.3L34.3 88.7H25.8L23.2 108H10.6ZM29.5 47.5H31L33 76.9H27.6Z" />
+          <path d="M94.2 57.6H80V46C80 42.6 78.2 41 75.2 41S70.3 42.8 70.3 46.4V91.4C70.3 95 72 96.9 75.1 96.9S80 95.1 80 91.5V77.7H94.2V90C94.2 102.5 87 109.4 74.9 109.4S55.4 102.3 55.4 89V48.8C55.4 35.5 62.5 28.4 74.9 28.4S94.2 35.2 94.2 47.5Z" />
+          <path transform="translate(45.5)" d="M94.2 57.6H80V46C80 42.6 78.2 41 75.2 41S70.3 42.8 70.3 46.4V91.4C70.3 95 72 96.9 75.1 96.9S80 95.1 80 91.5V77.7H94.2V90C94.2 102.5 87 109.4 74.9 109.4S55.4 102.3 55.4 89V48.8C55.4 35.5 62.5 28.4 74.9 28.4S94.2 35.2 94.2 47.5Z" />
+          <path d="M146.3 30H161.5V91C161.5 95 163 96.9 165.9 96.9S170.4 95 170.4 91V30H185.5V88.5C185.5 102.3 178.6 109.5 165.9 109.5S146.3 102.3 146.3 88.5Z" />
+          <path d="M229.3 57.6H214.3V46.5C214.3 42.8 212.8 40.9 210 40.9S205.7 42.7 205.7 46C205.7 50.2 207.2 52.6 211 56.4L220.4 65.6C227 72.2 229.5 77.6 229.5 87V90.5C229.5 102.6 222.4 109.4 210 109.4S190.5 102.5 190.5 90V77.7H205.7V91.5C205.7 95 207.2 96.9 210.1 96.9S214.4 95.2 214.4 91.6C214.4 85.5 212.8 82.3 208.3 77.8L199.2 68.7C193.2 62.6 190.6 56.5 190.6 47.5C190.6 35.3 197.5 28.4 209.9 28.4S229.3 35.3 229.3 47.3Z" />
+          <path d="M232.9 30H269.4V41.5H258.4V108H243.5V41.5H232.9Z" />
+          <path transform="translate(255.4)" d="M21.6 30H41.4L50.9 108H36.3L34.3 88.7H25.8L23.2 108H10.6ZM29.5 47.5H31L33 76.9H27.6Z" />
+          <path d="M312 30H333L343.2 80.5V30H355.1V108H335.6L324 48V108H312Z" />
+          <path d="M361 30H380C394 30 400.4 37.2 400.4 52V86C400.4 100.8 394 108 380 108H361ZM376.3 41.5V96.5H378.5C383.4 96.5 385.2 94 385.2 88.5V49.5C385.2 44 383.4 41.5 378.5 41.5Z" />
+          <path transform="translate(392.7)" d="M21.6 30H41.4L50.9 108H36.3L34.3 88.7H25.8L23.2 108H10.6ZM29.5 47.5H31L33 76.9H27.6Z" />
+          <path transform="translate(205.5)" d="M361 30H380C394 30 400.4 37.2 400.4 52V86C400.4 100.8 394 108 380 108H361ZM376.3 41.5V96.5H378.5C383.4 96.5 385.2 94 385.2 88.5V49.5C385.2 44 383.4 41.5 378.5 41.5Z" />
+        </g>
         <path
-          d="M26 16v28M12 30h28"
-          stroke="#fbfbf7"
-          strokeWidth="5"
-          strokeLinecap="round"
+          fill="#e51d24"
+          fillRule="evenodd"
+          d="M445.9 11.7H488C506 11.7 515.1 22 515.1 41.5C515.1 56 511.5 65.5 503.6 71C508 73.6 511.5 77.2 514.6 82L525.6 99L537.9 79.2C535.5 77.6 531.1 78.3 531.1 75V71.6H566.6V77.8C554.5 77.8 548.6 79.4 544.2 86.6L530.4 111L542.2 132.3C546 139 549.8 141.6 554 141.6C559 141.6 562 138.4 563.9 132.5H569.2C568 146.8 561 155.5 550.5 155.5C541.5 155.5 535.5 150.8 530.6 141.5L522.2 125.7L506.4 151.6C507.2 153 509.5 152.9 511 152.9V159.1H481.8V153C488.2 152.7 492.6 151.3 496.2 146L516.4 113L499.6 85.6C494.8 77.8 490.4 74 484 74H470.1V107.5C470.1 113 472.6 115.5 479.2 115.5V123.4H10.7V115.5H446.5C451.6 115.5 453.8 113 453.8 107.5V26.5C453.8 20 451.8 17.3 445.9 17.3ZM470.2 26V57H489C498 57 502.3 52 502.3 41.5S498 26 489 26ZM581.8 71.6H613.7V77.8H581.8Z"
         />
-        <path
-          d="M9 38h10l4-11 6 18 4-9h11"
-          fill="none"
-          stroke="#9bb8aa"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <text
-          x="62"
-          y="31"
-          fill="#202622"
-          style={{ fontFamily: 'var(--font-geist), Helvetica Neue, Arial, sans-serif', fontWeight: 600 }}
-          fontSize="24"
-          letterSpacing="-0.025em"
-        >
-          AccuStandard
-        </text>
-        <text
-          x="63"
-          y="46"
-          fill="#55605a"
-          style={{ fontFamily: 'var(--font-geist-mono), monospace', fontWeight: 500 }}
-          fontSize="7.6"
-          letterSpacing="0.08em"
-        >
-          MEDICAL &amp; DIAGNOSTIC SUPPLY
-        </text>
       </svg>
     </div>
   );
