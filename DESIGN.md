@@ -13,6 +13,7 @@ colors:
   line: "#d9deee"
   line-control: "#7c86a5"
   problem: "#9f1219"
+  problem-hover: "#7f0e14"
   problem-tint: "#fdecec"
   waiting: "#7a4b00"
   waiting-tint: "#fff3d6"
@@ -25,6 +26,12 @@ typography:
     fontWeight: 700
     fontStretch: "88%"
     lineHeight: "2rem"
+  page-title-phone:
+    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 700
+    fontStretch: "88%"
+    lineHeight: "1.75rem"
   section-title:
     fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
     fontSize: "1.125rem"
@@ -36,6 +43,11 @@ typography:
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: "1.5rem"
+  tab:
+    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 600
+    lineHeight: "1.375rem"
   cell:
     fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
     fontSize: "0.875rem"
@@ -46,6 +58,16 @@ typography:
     fontSize: "0.8125rem"
     fontWeight: 600
     lineHeight: "1.125rem"
+  paper:
+    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: "1.5"
+  paper-dense:
+    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
+    fontSize: "11px"
+    fontWeight: 400
+    lineHeight: "1.5"
 rounded:
   control: "3px"
   table: "0px"
@@ -55,6 +77,11 @@ spacing:
   md: "16px"
   lg: "24px"
   xl: "32px"
+motion:
+  enter: "200ms"
+  exit: "140ms"
+  feedback: "150ms"
+  easing: "cubic-bezier(0.16, 1, 0.3, 1)"
 components:
   button-primary:
     backgroundColor: "{colors.brand-blue}"
@@ -89,7 +116,7 @@ components:
 
 AccuStandard is designed for daily staff who approve purchase orders, receive stock, match vendor invoices, and release payments. The interface follows the company's letterhead: white paper (`#ffffff`), the vector AccuStandard logo at the top left, a blue-and-red double rule below the header, and navy table heads (`#1b2a6b`).
 
-The design prioritizes dense scannable tables, explicit workflow words, and fast single-click decisions without decorative chrome. Unconverted modules inherit the new palette and Archivo typography through compatibility token aliases in `src/app/globals.css`.
+The design prioritizes dense scannable tables, explicit workflow words, and fast single-click decisions without decorative chrome. Every screen, dialog, and printed document uses this one system. Uniform layout is deliberate, because staff repeat the same tasks all day.
 
 ## Brand mark
 
@@ -118,7 +145,7 @@ Every text-and-background pair clears WCAG 2.2 AA contrast (4.5:1 or higher). `b
 | `waiting` / `waiting-tint` | `#7a4b00` / `#fff3d6` | Items waiting on an action or decision |
 | `done` / `done-tint` | `#17603a` / `#e6f4ec` | Approved, matched, and paid states |
 
-Compatibility aliases in `src/app/globals.css` map earlier semantic token names to this palette until the remaining modules convert.
+`problem-hover` (`#7f0e14`) is the hover state of destructive buttons and has no other use.
 
 ## Typography
 
@@ -129,18 +156,19 @@ One font family handles the entire interface: **Archivo** (variable `wght` 100â€
 | Page title (`h1`) | 28 / 32px (24 / 28px on phones) | 700 | 88% | `brand-navy` |
 | Section title (`h2`) | 18 / 24px | 700 | 88% | `brand-navy` |
 | Body and forms | 16 / 24px | 400 | 100% | `ink` |
+| Tab, phone card title | 15 / 22px | 600 | 100% | `ink` |
 | Table cell, menu, button | 14 / 20px (15px in phone cards) | 400 to 600 | 100% | `ink` |
 | Table head, label, helper text | 13 / 18px | 600 or 400 | 100% | by surface |
 
-- Minimum font size anywhere in the UI is 12px.
+- Minimum font size anywhere in the UI is 12px. Printed A4 pages use 12px, and the nine-column statement table uses 11px.
 - Amounts, quantities, counts, and dates use `font-variant-numeric: tabular-nums`.
 - Use sentence case everywhere. Do not use uppercase labels, wide letter spacing, or monospace fonts for document codes.
 
 ## Layout and shell
 
-- **Header:** Sticky white bar closed by the letterhead double rule (3px `brand-blue`, 2px gap, 3px `brand-red`). Holds the logo, command search trigger, `More tools` menu, role selector, and plain-text connection state (`live data` or `offline, not saved`). Below 640px the menu button is hidden because **More** in the bottom bar opens the same menu. A full-width warning notice renders only while offline, paired with a polite live region for connection transitions.
+- **Header:** Sticky white bar closed by the letterhead double rule (3px `brand-blue`, 2px gap, 3px `brand-red`). Holds the logo, command search trigger, `More tools` menu, role selector, and plain-text connection state (`connecting`, `live data`, or `sample data`). Below 640px the menu button is hidden because **More** in the bottom bar opens the same menu. A quiet note under the header explains sample data while the server is not connected, paired with a polite live region for connection changes.
 - **Side menu (â‰¥ 1024px):** Sticky 216px left rail on `canvas-tint` using `<nav>`, grouped lists, and `<a href="?view=...">` links with `aria-current="page"`. Zero counts and empty groups are hidden; non-zero counts carry spoken labels.
-- **Mobile navigation (< 1024px):** Drawer dialog and flat bottom bar (Dashboard, Stock, Scan, Quotes or Statements, More) with 12px labels and a 3px `brand-blue` top indicator on the active item. No viewport width shows both or neither.
+- **Mobile navigation (< 1024px):** Menu dialog (a bottom sheet on phones, a left panel from 640px) and flat bottom bar (Dashboard, Stock, Scan, Quotes or Statements, More) with 12px labels and a 3px `brand-blue` top indicator on the active item. No viewport width shows both or neither.
 - **Main workspace:** 32px horizontal padding on desktop and 16px on phones. `scroll-padding-top` accounts for the sticky header height so focused elements are never obscured.
 - **URL routing:** Driven by `?view=...` through `useSearchParams` (inside a `<Suspense>` boundary) and the native History API (`pushState` / `replaceState`), preserving Back, Forward, reload, and role fallback.
 
@@ -148,14 +176,39 @@ One font family handles the entire interface: **Archivo** (variable `wght` 100â€
 
 - Corners: 3px on buttons, inputs, selects, menus, and dialogs; 0px on table frames and mobile record cards.
 - Shadows: none on cards, tables, or controls; subtle shadow only under open menus and dialogs. No gradients.
-- Table density: 36px navy header row and 46px body rows on desktop. Below 1024px, redesigned screens switch to navy-headed cards (two columns from 768px). From 1024px to 1439px, tables drop their least urgent columns and show those values in the detail row, and long text wraps. Nothing scrolls horizontally from 320px up.
-- Control size: 36px minimum height with a mouse (`pointer: fine`) and 44px minimum height on touch devices (`@media (pointer: coarse)`).
+- Table density: 36px navy header row and 46px body rows on desktop. Below 1024px, tables switch to navy-headed cards (two columns from 768px). From 1024px to 1439px, tables drop their least urgent columns and show those values in the detail row, and long text wraps. Nothing scrolls horizontally from 320px up.
+- Control size: 36px minimum height with a mouse (`pointer: fine`) and 44px minimum height on touch devices and on every screen below 768px. Short links use `.lh-tap` to reach that size.
 - Focus: 2px `brand-blue` outline with a 2px offset. On navy or blue fills, add a 2px white inner ring so focus stays clear on dark backgrounds.
 
 ## Workflow copy and components
 
 - Shared pure functions in `src/lib/workflow.ts` provide consistent status labels, next steps, responsible roles, UTC dates (`Aug 10, 2026`, or `Not recorded` when empty or pre-1900), and two-decimal peso amounts (`â‚±495,000.00`).
 - Buttons name the exact action (`Approve PO`, `Approve request`, `Approve quotation`, `Match invoice`, `Receive goods`).
-- Approval happens in one click from an expanded detail row, never from a status label. Rejection asks for confirmation in an `AccessibleModal` (`role="alertdialog"`) without a reason field. Admin sees no Reject button because the server refuses it. After a decision, no other record opens, and approve and reject clicks are ignored for 600ms.
+- Approval happens in one click from an open detail row, never from a status label. Rejection and removal ask first in `ConfirmDialog` (`role="alertdialog"`). Admin sees no Reject button because the server refuses it. After a decision on the Dashboard or Purchase orders, no other record opens, and approve and reject clicks are ignored for 600ms.
+- `RecordTable` draws the record lists of quotations, client requests, stock, statements, payment requests, and users: one open row, sortable heads, a detail panel with facts and actions, and cards on small screens.
+- `DialogFrame` is the only dialog. It holds the title, the double rule, one scrolling body, and a fixed footer. `StepForm` adds numbered steps, checks each step before it continues, and ends with a summary before anything is saved.
+- Forms keep a visible label above every field. Optional fields say so; required fields carry no mark. Errors appear in one message above the fields and disappear on the next change.
 - Sortable table headers follow the WAI-ARIA APG sortable table pattern: a button inside `<th>`, `aria-sort` on the active column only, and a direction arrow only there.
 - Print templates for quotations and statements of account keep their controlled wording and structure while adopting the vector logo, Archivo font, and letterhead colors.
+
+## Motion
+
+Motion shows what changed and nothing else. There is no page-load animation, no scroll effect, and no decoration. Only `opacity` and `transform` animate, in CSS, without an animation library.
+
+| Event | Motion | Time |
+| :--- | :--- | :--- |
+| Dialog opens | Panel rises 8px while the page dims | 200ms |
+| Dialog closes | Dialog fades, panel drops 4px | 140ms |
+| Menu opens | Slides in from the left at 640px and up, from the bottom on phones | 200ms |
+| Message appears | Drops in from the top | 200ms |
+| Record opens | Detail panel fades in and settles by 4px, arrow turns | 160 to 200ms |
+| Screen or form step changes | Fade | 160 to 180ms |
+| Hover, press, focus | Color only | 150ms |
+
+- Exits are faster than entrances. Arrivals use `--ease-snappy`.
+- The first screen, the first open record, and the first step of a form appear at once. They animate only after the user moves (`data-moved="true"`).
+- With `prefers-reduced-motion: reduce`, nothing moves. The short fades stay, so a change is still visible.
+
+## Demo data
+
+`src/lib/demoData.ts` is the single source of the fictional records. `npm run seed:sql` writes both SQL seed files from it, and `npm run seed:check` fails when they differ. Names, amounts, and documents are invented. Products keep catalog-style codes (`ACC-â€¦`), and locations stop at `Philippines`.

@@ -120,7 +120,7 @@ Seven simulated roles filter navigation, actions, approval queues, and badges:
 
 The interface uses the "Company letterhead" system documented in [`DESIGN.md`](DESIGN.md): white canvas, the vector AccuStandard logo, a blue-and-red double rule below the sticky header, navy table heads, 3px corners on controls, 0px corners on table frames, 36px minimum targets with a mouse and 44px on touch devices, and explicit workflow words rather than color alone. Archivo (variable `wght` and `wdth`) is vendored locally under `src/app/fonts/` via `next/font/local` so builds and browser sessions make zero external font requests.
 
-Canonical synthetic records live in `backend/migrations/002_seed_data.sql` and `backend/migrations/006_inc02_seed_data.sql` (fictional healthcare accounts, suppliers, banks, and employees; addresses name only the Philippines with no cities, provinces, streets, or ZIP codes).
+The fictional records live in `src/lib/demoData.ts`. `npm run seed:sql` writes `backend/migrations/002_seed_data.sql` and `006_inc02_seed_data.sql` from them, and `npm run seed:check` reports any difference (the set covers fictional healthcare accounts, suppliers, banks, and employees; addresses name only the Philippines with no cities, provinces, streets, or ZIP codes).
 
 ## Local development checks
 

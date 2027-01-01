@@ -4,7 +4,7 @@ This document describes the technical design, data flow, runtime boundary, and c
 
 ## System overview
 
-The browser loads a static Next.js 16.3 App Router export from the same origin that serves the API. The Go server in `backend/cmd/server` owns both the static files and `/api/v1/*`, and PostgreSQL 18 stores all runtime data. The UI hydrates lists from the API and keeps deterministic seed data only as an offline rendering fallback.
+The browser loads a static Next.js 16.3 App Router export from the same origin that serves the API. The Go server in `backend/cmd/server` owns both the static files and `/api/v1/*`, and PostgreSQL 18 stores all runtime data. The UI hydrates lists from the API and keeps the same fictional records only as an offline fallback.
 
 ```text
 Browser (https://accustandard.delegateops.business)
@@ -29,10 +29,13 @@ The app is one client-side workspace in `src/app/page.tsx` with seven permission
 - `src/lib/navigation.ts`: shared navigation registry driving the desktop side menu, mobile drawer, command palette, URL `?view=` mapping, and role-scoped counts.
 - `src/lib/workflow.ts`: pure workflow wording helpers for purchase orders, payment requests, and quotations, plus UTC date and peso formatting.
 - `src/lib/permissions.ts`: shared role model for allowed tabs, operation helpers, approval queues, reviewable POs, and role-scoped counts.
-- `src/lib/useDemoStore.ts`: default seed data and the offline fallback used when the API is unavailable.
-- `src/components/common/AccessibleModal.tsx`: Radix Dialog shell for centered dialogs, mobile sheets, and full-screen document previews.
+- `src/lib/demoData.ts`: the single source of the fictional records. The browser uses it offline, and `scripts/generate-demo-seed.mjs` writes both SQL seed files from it.
+- `src/lib/useWorkspace.ts`: loads every list, keeps the connection state, and holds each save action with its live and offline path.
+- `src/components/common/DialogFrame.tsx`: the one dialog (Radix Dialog) with the letterhead rule, scrolling body, and fixed footer, plus `StepForm` for forms with several steps. `ConfirmDialog.tsx` asks before a rejection, removal, or reset.
+- `src/components/common/RecordTable.tsx`: sortable record list with one open row, which becomes cards below 1024px.
+- `src/components/documents/PrintedDocuments.tsx`: the quotation, RFQ, and statement pages. Printing copies the page into a separate print root, so long documents run over several sheets.
 - `src/components/common/NotificationCenter.tsx`: Radix Toast queue with explicit severity.
-- `src/components/modals/DocumentPrintModal.tsx`: A4 print preview shell for quotation and statement of account templates rendered by `QuotationGenerator.tsx` and `StatementOfAccount.tsx`.
+- `src/components/modals/DocumentPrintModal.tsx`: A4 preview and print button for those pages.
 - `src/components/brand/AccustandardLogo.tsx`: inline vector brand mark with no raster dependency.
 
 ### Backend server
@@ -117,7 +120,7 @@ The interface uses the "Company letterhead" system documented in [`DESIGN.md`](D
 - 3px corners on controls, 0px on table frames, shadows limited to open menus and dialogs, and minimum control targets of 36px with a mouse and 44px on touch devices.
 - Workflow status always stated in plain words via `src/lib/workflow.ts`, never by color alone.
 - A sticky white letterhead header closed by a blue-and-red double rule, a 216px sticky side menu from 1024px, a mobile drawer and flat bottom navigation below 1024px, and URL-synced `?view=` navigation through `useSearchParams` and native History API.
-- Shared `AccessibleModal` shell and Radix Toast notifications.
+- Shared `DialogFrame`, `RecordTable`, and Radix Toast notifications.
 
 ## Deployment runtime boundary
 

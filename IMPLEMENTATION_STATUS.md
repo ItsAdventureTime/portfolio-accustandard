@@ -1,7 +1,7 @@
 # AccuStandard Implementation Status
 
 **Last reviewed:** 2027-01-02
-**Status:** Production demo is live at `https://accustandard.delegateops.business` on macOS OrbStack (`accustandard-portfolio`) through Cloudflare Tunnel. Local branch `redesign/letterhead` implements Increment 06 batch 1 (Company letterhead brand base, shell and URL navigation, Dashboard, Purchasing and receiving, and data fault fixes) and is awaiting independent review before deployment.
+**Status:** Production demo is live at `https://accustandard.delegateops.business` on macOS OrbStack (`accustandard-portfolio`) through Cloudflare Tunnel. Local branch `redesign/letterhead` holds the company letterhead redesign of every screen, dialog, and printed document (Increments 06 and 07). It is not pushed or deployed.
 
 ## Current architecture
 
@@ -23,7 +23,7 @@ All routes live under `/api/v1`. `/healthz`, `/api/v1/health`, and `/api/v1/read
 - Inventory: `GET /inventory`, `POST /inventory/receive`, `POST /inventory/stock`, `GET /replenishment`.
 - RFQs: `GET /rfqs`, `POST /rfqs`.
 - Approvals: `GET /approvals`, `POST /approvals/{id}/approve`, `POST /approvals/{id}/reject`.
-- Quotations: `GET /quotations`, `POST /quotations`, `POST /quotations/{id}/accept`.
+- Quotations: `GET /quotations`, `POST /quotations`, `POST /quotations/{id}/submit`, `POST /quotations/{id}/accept`.
 - ROI: `GET /roi`, `POST /roi`, `POST /roi/calculate`.
 - Vendor invoices: `GET /vendor-invoices`, `POST /vendor-invoices`, `POST /vendor-invoices/{id}/match`.
 - SOA: `GET /soa`, `POST /soa/allocate-collection`, `POST /soa/rows`, `PUT /soa/rows/{id}`, `DELETE /soa/rows/{id}`.
@@ -32,7 +32,7 @@ All routes live under `/api/v1`. `/healthz`, `/api/v1/health`, and `/api/v1/read
 - QBO queue: `GET /qbo-queue`, `POST /qbo-queue/{id}/sync`.
 - Audit and demo: `GET /audit-logs`, `POST /demo/reset`.
 
-Receiving and collection allocation run inside database transactions with row locks and state checks. Quotation creation and acceptance, ROI calculation, vendor invoice creation and three-way match, stock entry, SOA row mutations, and Admin-only demo reset persist to PostgreSQL. Approval handlers read the simulated actor from `X-Demo-Role` request context and reject self-approval. When the API is offline, the browser falls back to local preview data and marks those changes as not persisted.
+Receiving and collection allocation run inside database transactions with row locks and state checks. Quotation creation and acceptance, ROI calculation, vendor invoice creation and three-way match, stock entry, SOA row mutations, and Admin-only demo reset persist to PostgreSQL. Approval handlers read the simulated actor from `X-Demo-Role` request context and reject self-approval. When the API is offline, the browser shows the same fictional records and says that changes stay in the browser until reload.
 
 ## Control rules
 
@@ -61,6 +61,16 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 - Attachment authorization, idempotency keys, immutable audit retention, and a production migration chain remain outside this demo.
 
 ## Validation record
+
+### 2027-01-02 Increment 07, redesign of every screen (`redesign/letterhead`)
+
+- `npx tsc --noEmit`, `npx eslint src scripts`, `npm run build:demo`, and `npm run seed:check`: passed.
+- `gofmt -l`, `go vet ./...`, and `go test ./...`: passed. The migration integration test ran for the first time against PostgreSQL 18 and passed.
+- Live check with the Go server and a fresh PostgreSQL 18 database: approve, reject, ROI, new quotation through approval to client acceptance, vendor invoice, three-way match, receiving, check allocation, payment request and release, stock entry, purchase order, QuickBooks mark, and demo reset all saved without an error response.
+- Browser check at 320, 375, 768, 1024, 1280, and 1440px on all eight screens: no sideways scroll.
+- Motion recorded for dialogs and the menu, normal and reduced: reviewed without open findings. The record reveal, messages, and the phone sheet were checked in code only.
+- `npm audit --omit=dev` reports advisories for Next.js 16.3.0 and three indirect packages. The deployed app is a static export without a Next.js server, and the packages were not upgraded.
+- Not run: Safari and Firefox, physical touch devices, camera scanning, paper print, the OrbStack image rebuild, and deployment.
 
 ### 2027-01-02 Increment 06 review fixes (`redesign/letterhead`)
 

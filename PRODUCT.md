@@ -31,12 +31,12 @@ The dashboard embeds segregation of duties and COSO approval stages directly in 
 
 ## Operating Context
 
-Staff use desktop and mobile browsers in warehouse, sales, purchasing, and finance workflows. Documents are reviewed in modal inspectors and print-ready templates for quotations and statements of account. Approvals, inventory, receiving, quotations, client acceptance, ROI calculations, vendor invoices and three-way match, SOA rows, RFPs, audit events, demo reset, and the QBO queue are backed by the Go API and PostgreSQL 18 when connected; local preview data appears only when the API is offline and is labeled as not persisted. The product is evaluated as a portfolio piece on the public demo target `https://accustandard.delegateops.business`. All people, clients, suppliers, banks, document numbers, amounts, and addresses are synthetic.
+Staff use desktop and mobile browsers in warehouse, sales, purchasing, and finance workflows. Documents are reviewed in modal inspectors and print-ready templates for quotations and statements of account. Approvals, inventory, receiving, quotations, client acceptance, ROI calculations, vendor invoices and three-way match, SOA rows, RFPs, audit events, demo reset, and the QBO queue are backed by the Go API and PostgreSQL 18 when connected; the same fictional records appear only when the API is offline, with a note that changes stay in the browser until reload. The product is evaluated as a portfolio piece on the public demo target `https://accustandard.delegateops.business`. All people, clients, suppliers, banks, document numbers, amounts, and addresses are synthetic.
 
 ## Capabilities and Constraints
 
 - Seven permission-filtered modules: Executive Overview, Inventory, Sales (RFQ, quotations, ROI), SOA, Purchasing (POs, receiving, vendor invoices, three-way match), RFP (non-PO payment requests), and User & Audit Logs.
-- Shared actions include role switching for the demo simulation, command palette, barcode scanner and product manager, exports, print previews, startup import, QBO sync queue, notifications, and API connectivity status.
+- Shared actions include role switching for the demo simulation, search across documents, products, and clients, barcode scanner and barcode list, exports, print previews, a check for opening stock files, the QuickBooks export list, notifications, and API connectivity status.
 - The API accepts a valid `X-Demo-Role` only while `APP_ENV=demo`; there is no real login or server-side session. UI permission filtering is not a security boundary.
 - The QBO queue is a demo stub, not a live QuickBooks Online connection. Local preview fallback applies only when the API is offline.
 - Stack constraints: Next.js 16 static export, React 19, Tailwind CSS v4 CSS-first tokens, Radix primitives, a unified Go server serving static files and `/api/v1`, and a two-container OrbStack Compose contract with PostgreSQL 18. Fonts are local and vendored; there are no Google Fonts requests.
@@ -54,7 +54,7 @@ Staff use desktop and mobile browsers in warehouse, sales, purchasing, and finan
 
 - `README.md`, `ARCHITECTURE.md`, `DESIGN.md`, and `STYLE_GUIDE.md`: architecture, visual system, and voice guides.
 - `backend/migrations/`: canonical synthetic seed data and schema scripts.
-- `src/lib/useDemoStore.ts`, `src/lib/api.ts`, `src/lib/permissions.ts`: demo data fallback, API client, and role permission model.
+- `src/lib/demoData.ts`, `src/lib/useWorkspace.ts`, `src/lib/api.ts`, `src/lib/permissions.ts`: fictional records, data loading and saving, API client, and role permission model.
 - `src/components/modals/DocumentPrintModal.tsx`: A4 print preview shell for quotation and statement of account templates.
 - No real customer testimonials, press, production benchmarks, marketing photography, or real transaction records exist. Do not fabricate them.
 

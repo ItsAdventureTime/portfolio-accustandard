@@ -16,7 +16,8 @@ Update every affected active document when code, UI components, dependencies, bu
 - Keep the Go API as the runtime store. Browser `localStorage` holds only the demo reset timestamp, never business transactions.
 - Keep all fonts local. The app uses a vendored Archivo variable font through `next/font/local`, with no Google Fonts requests.
 - Use Tailwind CSS v4 CSS-first tokens in `src/app/globals.css`. Do not add a legacy v3 tailwind config.
-- Use `AccessibleModal` for blocking dialogs and keep minimum targets of 36px with a mouse and 44px on touch devices.
+- Use `DialogFrame` and `StepForm` for dialogs, `ConfirmDialog` for decisions that cannot be undone, and `RecordTable` for record lists. Edit demo records only in `src/lib/demoData.ts`, then run `npm run seed:sql`.
+- Use the control sizes from `DESIGN.md` and keep minimum targets of 36px with a mouse and 44px on touch devices.
 
 ## Validation
 
