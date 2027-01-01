@@ -319,3 +319,42 @@ func TestSeedUsesValidUUIDLiterals(t *testing.T) {
 		}
 	}
 }
+
+func TestSeedRowsIncludeCreatedAt(t *testing.T) {
+	seedPath := filepath.Join("..", "..", "migrations", "002_seed_data.sql")
+	raw, err := os.ReadFile(seedPath)
+	if err != nil {
+		t.Fatalf("read seed SQL: %v", err)
+	}
+	content := string(raw)
+
+	timestampLiteral := regexp.MustCompile(`'\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\+00'\s*\)\s*[,;]?$`)
+	for _, table := range []string{"approval_logs", "purchase_orders", "payment_requests"} {
+		blockPattern := regexp.MustCompile(`(?is)INSERT\s+INTO\s+` + table + `\s*\(([^)]+)\)\s*VALUES\s*(.+?)\s*ON\s+CONFLICT`)
+		match := blockPattern.FindStringSubmatch(content)
+		if match == nil {
+			t.Fatalf("seed SQL missing INSERT INTO %s", table)
+		}
+		columns := regexp.MustCompile(`\s*,\s*`).Split(match[1], -1)
+		hasCreatedAt := false
+		for _, col := range columns {
+			if col == "created_at" {
+				hasCreatedAt = true
+				break
+			}
+		}
+		if !hasCreatedAt {
+			t.Errorf("INSERT INTO %s is missing created_at column", table)
+		}
+
+		rows := regexp.MustCompile(`(?m)^\s*\(.+$`).FindAllString(match[2], -1)
+		if len(rows) == 0 {
+			t.Errorf("INSERT INTO %s has no value rows", table)
+		}
+		for _, row := range rows {
+			if !timestampLiteral.MatchString(row) {
+				t.Errorf("seed row in %s lacks a created_at timestamp literal: %s", table, row)
+			}
+		}
+	}
+}

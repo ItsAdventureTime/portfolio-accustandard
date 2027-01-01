@@ -372,6 +372,46 @@ func ReadinessCheck(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, map[string]string{"status": "ready", "db": "connected"})
 }
 
+func buildInventoryRow(s models.InventoryStock, item models.Item, loc models.Location, now time.Time) map[string]interface{} {
+	avail := s.QtyOnHand - s.QtyReserved
+	status := "NORMAL"
+	if s.ExpiryDate != nil && s.ExpiryDate.Before(now.AddDate(0, 3, 0)) {
+		status = "NEAR_EXPIRY"
+	}
+
+	lotNo := "N/A"
+	if s.BatchNumber != nil {
+		lotNo = *s.BatchNumber
+	}
+	expDate := ""
+	if s.ExpiryDate != nil {
+		expDate = s.ExpiryDate.Format("2006-01-02")
+	}
+
+	locName := loc.Name
+	switch loc.Code {
+	case "PH-NORTH":
+		locName = "North Hub (PH)"
+	case "PH-CENTRAL":
+		locName = "Central Depot (PH)"
+	}
+
+	return map[string]interface{}{
+		"id":          s.ID.String(),
+		"sku":         item.SKU,
+		"description": item.Description,
+		"itemClass":   item.ItemClass,
+		"location":    locName,
+		"lotNumber":   lotNo,
+		"expiryDate":  expDate,
+		"onHand":      s.QtyOnHand,
+		"reserved":    s.QtyReserved,
+		"available":   avail,
+		"unit":        item.Unit,
+		"status":      status,
+	}
+}
+
 func GetInventory(w http.ResponseWriter, r *http.Request) {
 	var stocks []models.InventoryStock
 	if err := db.DB.Find(&stocks).Error; err != nil {
@@ -379,6 +419,7 @@ func GetInventory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	now := time.Now()
 	var result []map[string]interface{}
 	for _, s := range stocks {
 		var item models.Item
@@ -392,42 +433,7 @@ func GetInventory(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		avail := s.QtyOnHand - s.QtyReserved
-		status := "NORMAL"
-		if s.ExpiryDate != nil && s.ExpiryDate.Before(time.Now().AddDate(0, 3, 0)) {
-			status = "NEAR_EXPIRY"
-		}
-
-		lotNo := "N/A"
-		if s.BatchNumber != nil {
-			lotNo = *s.BatchNumber
-		}
-		expDate := ""
-		if s.ExpiryDate != nil {
-			expDate = s.ExpiryDate.Format("2006-01-02")
-		}
-
-		locName := loc.Name
-		switch loc.Code {
-		case "PH-NORTH":
-			locName = "North Hub (PH)"
-		case "PH-CENTRAL":
-			locName = "Central Depot (PH)"
-		}
-
-		result = append(result, map[string]interface{}{
-			"id":          s.ID.String(),
-			"sku":         item.SKU,
-			"description": item.Description,
-			"location":    locName,
-			"lotNumber":   lotNo,
-			"expiryDate":  expDate,
-			"onHand":      s.QtyOnHand,
-			"reserved":    s.QtyReserved,
-			"available":   avail,
-			"unit":        item.Unit,
-			"status":      status,
-		})
+		result = append(result, buildInventoryRow(s, item, loc, now))
 	}
 
 	respondJSON(w, http.StatusOK, result)

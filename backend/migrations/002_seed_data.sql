@@ -42,11 +42,14 @@ VALUES
 ON CONFLICT (rfq_no) DO NOTHING;
 
 -- Approval pipeline (COSO 4-layer) seed
-INSERT INTO approval_logs (id, qrn, doc_type, maker, reviewer_status, gm_status, board_status, total_amount)
+INSERT INTO approval_logs (id, qrn, doc_type, maker, reviewer_status, gm_status, board_status, total_amount, created_at)
 VALUES
-  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'QTN-2026-0418', 'Sales Quotation', 'Ethan Carter', 'APPROVED', 'APPROVED', 'NOT_REQUIRED', 48600.00),
-  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'PO-2026-1204', 'Purchase Order', 'Daniel Foster', 'APPROVED', 'PENDING', 'PENDING', 168000.00),
-  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', 'RFP-2026-0208', 'Request for Payment', 'Hannah Brooks', 'APPROVED', 'APPROVED', 'APPROVED', 16400.00)
+  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'QTN-2026-0418', 'Sales Quotation', 'Ethan Carter', 'APPROVED', 'APPROVED', 'NOT_REQUIRED', 48600.00, '2026-04-18 00:00:00+00'),
+  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'PO-2026-1204', 'Purchase Order', 'Daniel Foster', 'APPROVED', 'APPROVED', 'NOT_REQUIRED', 168000.00, '2026-07-20 00:00:00+00'),
+  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', 'RFP-2026-0208', 'Request for Payment', 'Hannah Brooks', 'APPROVED', 'APPROVED', 'APPROVED', 16400.00, '2026-08-03 00:00:00+00'),
+  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'PO-2026-1219', 'Purchase Order', 'Daniel Foster', 'APPROVED', 'PENDING', 'PENDING', 495000.00, '2026-08-10 00:00:00+00'),
+  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a05', 'PO-2026-1233', 'Purchase Order', 'Daniel Foster', 'APPROVED', 'APPROVED', 'NOT_REQUIRED', 576000.00, '2026-08-05 00:00:00+00'),
+  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a06', 'RFP-2026-0215', 'Request for Payment', 'Hannah Brooks', 'APPROVED', 'PENDING', 'NOT_REQUIRED', 38900.00, '2026-08-17 00:00:00+00')
 ON CONFLICT (id) DO NOTHING;
 
 -- Statement of account (SOA) seed
@@ -63,18 +66,18 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Purchase orders seed
-INSERT INTO purchase_orders (id, po_number, vendor_name, sku, item_description, item_class, linked_customer_po, po_qty, rr_qty_received, invoice_ref, total_amount, is_shortage_exception, shortage_reason, status)
+INSERT INTO purchase_orders (id, po_number, vendor_name, sku, item_description, item_class, linked_customer_po, po_qty, rr_qty_received, invoice_ref, total_amount, is_shortage_exception, shortage_reason, status, created_at)
 VALUES
-  ('91eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'PO-2026-1204', 'Kinetix BioReagents Corp.', 'ACC-CULT-101', 'Blood Culture Calibration Control Kit, 24 vials', 'Class 1 (Fast-Moving)', 'N/A', 336, 336, 'KIN-VI-2408', 168000.00, false, NULL, 'AWAITING_VENDOR_INVOICE'),
-  ('91eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'PO-2026-1219', 'HemaCore Instruments Ltd.', 'ACC-CHEM-204', 'Clinical Chemistry Metabolic Panel Kit', 'Class 2 (Controlled)', 'N/A', 450, 0, 'Awaiting Receipt', 495000.00, true, 'Demand spike at Central Depot', 'PENDING_ACCOUNTING'),
-  ('91eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', 'PO-2026-1233', 'Meridian Labware & Buffers Inc.', 'ACC-HEMA-309', '5-Part Hematology Lyse Reagent, 5L', 'Class 1 (Fast-Moving)', 'N/A', 320, 320, 'MER-VI-9931', 576000.00, false, NULL, 'VERIFIED_3WAY')
+  ('91eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'PO-2026-1204', 'Kinetix BioReagents Corp.', 'ACC-CULT-101', 'Blood Culture Calibration Control Kit, 24 vials', 'Class 1 (Fast-Moving)', 'N/A', 336, 336, 'KIN-VI-2408', 168000.00, false, NULL, 'AWAITING_VENDOR_INVOICE', '2026-07-20 00:00:00+00'),
+  ('91eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'PO-2026-1219', 'HemaCore Instruments Ltd.', 'ACC-CHEM-204', 'Clinical Chemistry Metabolic Panel Kit', 'Class 2 (Controlled)', 'N/A', 450, 0, 'Awaiting Receipt', 495000.00, true, 'Demand spike at Central Depot', 'PENDING_GM', '2026-08-10 00:00:00+00'),
+  ('91eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', 'PO-2026-1233', 'Meridian Labware & Buffers Inc.', 'ACC-HEMA-309', '5-Part Hematology Lyse Reagent, 5L', 'Class 1 (Fast-Moving)', 'N/A', 320, 320, 'MER-VI-9931', 576000.00, false, NULL, 'VERIFIED_3WAY', '2026-08-05 00:00:00+00')
 ON CONFLICT (po_number) DO NOTHING;
 
 -- Payment requests (RFP) seed
-INSERT INTO payment_requests (id, rfp_number, payee, gl_account, description, amount, requested_by, status)
+INSERT INTO payment_requests (id, rfp_number, payee, gl_account, description, amount, requested_by, status, created_at)
 VALUES
-  ('a1eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'RFP-2026-0208', 'ColdRoute Express Logistics', '6100 - Freight & Delivery', 'Cold-chain express shipping for hospital orders', 16400.00, 'Hannah Brooks', 'APPROVED_BOARD'),
-  ('a1eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'RFP-2026-0215', 'Philippine Grid Power Utility', '6200 - Utilities Expense', 'Climate-control power bill for Central Depot', 38900.00, 'Rachel Morgan', 'PENDING_GM')
+  ('a1eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'RFP-2026-0208', 'ColdRoute Express Logistics', '6100 - Freight & Delivery', 'Cold-chain express shipping for hospital orders', 16400.00, 'Hannah Brooks', 'APPROVED_BOARD', '2026-08-03 00:00:00+00'),
+  ('a1eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'RFP-2026-0215', 'Philippine Grid Power Utility', '6200 - Utilities Expense', 'Climate-control power bill for Central Depot', 38900.00, 'Hannah Brooks', 'PENDING_GM', '2026-08-17 00:00:00+00')
 ON CONFLICT (rfp_number) DO NOTHING;
 
 -- QBO sync queue seed

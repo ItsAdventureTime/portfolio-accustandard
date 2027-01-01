@@ -7,8 +7,11 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"accustandard-backend/internal/models"
+
+	"github.com/google/uuid"
 )
 
 func TestValidateAllocationInput(t *testing.T) {
@@ -181,5 +184,42 @@ func TestSOAJSONUsesFrontendFieldNames(t *testing.T) {
 	if !strings.Contains(encoded, `"salesInvoiceNo":"SI-1"`) ||
 		!strings.Contains(encoded, `"invoiceBalance":12.5`) {
 		t.Fatalf("SOA JSON = %s, want frontend field names", encoded)
+	}
+}
+
+func TestBuildInventoryRowIncludesItemClass(t *testing.T) {
+	batch := "LOT-2026-B2"
+	expiry := time.Date(2026, 9, 15, 0, 0, 0, 0, time.UTC)
+	row := buildInventoryRow(
+		models.InventoryStock{
+			ID:          uuid.MustParse("c1eebc99-9c0b-4ef8-bb6d-6bb9bd380a02"),
+			BatchNumber: &batch,
+			ExpiryDate:  &expiry,
+			QtyOnHand:   120,
+			QtyReserved: 20,
+		},
+		models.Item{
+			SKU:         "ACC-CHEM-204",
+			Description: "Clinical Chemistry Metabolic Panel Kit",
+			ItemClass:   "Class 2 (Controlled)",
+			Unit:        "Boxes",
+		},
+		models.Location{
+			Code: "PH-NORTH",
+			Name: "North Distribution Hub (Philippines)",
+		},
+		time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC),
+	)
+
+	payload, err := json.Marshal(row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded map[string]interface{}
+	if err := json.Unmarshal(payload, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if decoded["itemClass"] != "Class 2 (Controlled)" {
+		t.Fatalf("itemClass = %v, want %q", decoded["itemClass"], "Class 2 (Controlled)")
 	}
 }
