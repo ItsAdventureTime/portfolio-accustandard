@@ -72,7 +72,7 @@ The browser loads a static Next.js 16.3 App Router export (`output: 'export'`, `
 
 | Layer | Image | Role |
 | :--- | :--- | :--- |
-| Frontend build | `docker.io/library/node:lts-alpine` | Builds Next.js 16 static export (`next build --webpack`) with React 19, Tailwind CSS v4, Radix UI, and local Geist / Geist Mono fonts |
+| Frontend build | `docker.io/library/node:lts-alpine` | Builds Next.js 16 static export (`next build --webpack`) with React 19, Tailwind CSS v4, Radix UI, and local Archivo variable font |
 | Backend build | `docker.io/library/golang:alpine` | Compiles a static Go binary (`CGO_ENABLED=0`) using `chi/v5`, GORM, and stdlib `http.FileServerFS` |
 | App runtime | `docker.io/library/alpine:latest` | Runs `/app/accustandard-app` as non-root user `app` on internal port `8080` (`accustandard-portfolio_app`) |
 | Database | `docker.io/library/postgres:18-alpine` | Stores runtime tables on named volume `postgres_data` mounted at `/var/lib/postgresql` (`accustandard-portfolio_db`) |
@@ -118,7 +118,7 @@ Seven simulated roles filter navigation, actions, approval queues, and badges:
 
 ## Design system and synthetic dataset
 
-The interface uses "The Bound Audit Working Paper" system documented in [`DESIGN.md`](DESIGN.md): dark binder-board header with index tabs, warm paper surfaces, 1px rules, 3px maximum corners, zero shadows or gradients, 44px minimum touch targets, and explicit status ticks (`✓`, `○`, `✕`) paired with labels. Geist and Geist Mono are vendored locally under `src/app/fonts/` via `next/font/local` so builds and browser sessions make zero external font requests.
+The interface uses the "Company letterhead" system documented in [`DESIGN.md`](DESIGN.md): white canvas, the vector AccuStandard logo, a blue-and-red double rule below the sticky header, navy table heads, 3px corners on controls, 0px corners on table frames, 36px minimum targets with a mouse and 44px on touch devices, and explicit workflow words rather than color alone. Archivo (variable `wght` and `wdth`) is vendored locally under `src/app/fonts/` via `next/font/local` so builds and browser sessions make zero external font requests.
 
 Canonical synthetic records live in `backend/migrations/002_seed_data.sql` and `backend/migrations/006_inc02_seed_data.sql` (fictional healthcare accounts, suppliers, banks, and employees; addresses name only the Philippines with no cities, provinces, streets, or ZIP codes).
 

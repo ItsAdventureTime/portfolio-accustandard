@@ -26,6 +26,8 @@ Existing Cloudflare Tunnel -> accustandard-portfolio_app :8080
 The app is one client-side workspace in `src/app/page.tsx` with seven permission-filtered modules: Executive Overview, Inventory, Sales (RFQ, quotations, ROI), SOA, Purchasing (POs, receiving, vendor invoices, three-way match), RFP, and User & Audit Logs. Shared components and utilities include:
 
 - `src/lib/api.ts`: typed fetch wrapper for every Go endpoint, which adds the active demo role as `X-Demo-Role`.
+- `src/lib/navigation.ts`: shared navigation registry driving the desktop side menu, mobile drawer, command palette, URL `?view=` mapping, and role-scoped counts.
+- `src/lib/workflow.ts`: pure workflow wording helpers for purchase orders, payment requests, and quotations, plus UTC date and peso formatting.
 - `src/lib/permissions.ts`: shared role model for allowed tabs, operation helpers, approval queues, reviewable POs, and role-scoped counts.
 - `src/lib/useDemoStore.ts`: default seed data and the offline fallback used when the API is unavailable.
 - `src/components/common/AccessibleModal.tsx`: Radix Dialog shell for centered dialogs, mobile sheets, and full-screen document previews.
@@ -108,14 +110,14 @@ Users never post directly to accounting ledgers. Validated transactions enter th
 
 ## Visual system
 
-The interface uses "The Bound Audit Working Paper" system documented in [`DESIGN.md`](DESIGN.md). Key points:
+The interface uses the "Company letterhead" system documented in [`DESIGN.md`](DESIGN.md). Key points:
 
-- Tailwind CSS v4 CSS-first tokens in `src/app/globals.css`: warm paper (`#fbfbf7`, `#f4f3ed`, `#eae8df`), charcoal ink, binder board (`#3f4b49`), ledger green (`#2f6b57`, `#1f4d3f`), and oxblood (`#8a3a35`, `#6e2c28`).
-- Local Geist and Geist Mono variable fonts loaded through `next/font/local` from `src/app/fonts/`, with SIL OFL 1.1 licenses and provenance records.
-- Flat ruled surfaces, 3px maximum corners, no shadows or gradients, and 44px minimum targets.
-- Status ticks (`✓`, `○`, `✕`) paired with text labels so state never relies on color alone.
-- A sticky binder-board header with index tabs, desktop operations menu, mobile drawer, and bottom navigation.
-- Shared `AccessibleModal` shell, Radix Toast notifications, and `AnimeReveal` opacity and transform entrance animation with a reduced-motion guard.
+- Tailwind CSS v4 CSS-first tokens in `src/app/globals.css`: white canvas (`#ffffff`), tinted rail (`#f3f5fb`), selected row (`#e7ebf9`), brand blue (`#2f4199`), brand navy (`#1b2a6b`), brand red (`#e51d24`, logo and lower header rule only), and semantic waiting, done, and problem pairs.
+- Local Archivo variable font (`wght`, `wdth`, including `₱`) loaded through `next/font/local` from `src/app/fonts/`, with SIL OFL 1.1 license and provenance record.
+- 3px corners on controls, 0px on table frames, shadows limited to open menus and dialogs, and minimum control targets of 36px with a mouse and 44px on touch devices.
+- Workflow status always stated in plain words via `src/lib/workflow.ts`, never by color alone.
+- A sticky white letterhead header closed by a blue-and-red double rule, a 216px sticky side menu from 1024px, a mobile drawer and flat bottom navigation below 1024px, and URL-synced `?view=` navigation through `useSearchParams` and native History API.
+- Shared `AccessibleModal` shell and Radix Toast notifications.
 
 ## Deployment runtime boundary
 

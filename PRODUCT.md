@@ -40,14 +40,14 @@ Staff use desktop and mobile browsers in warehouse, sales, purchasing, and finan
 - The API accepts a valid `X-Demo-Role` only while `APP_ENV=demo`; there is no real login or server-side session. UI permission filtering is not a security boundary.
 - The QBO queue is a demo stub, not a live QuickBooks Online connection. Local preview fallback applies only when the API is offline.
 - Stack constraints: Next.js 16 static export, React 19, Tailwind CSS v4 CSS-first tokens, Radix primitives, a unified Go server serving static files and `/api/v1`, and a two-container OrbStack Compose contract with PostgreSQL 18. Fonts are local and vendored; there are no Google Fonts requests.
-- Location and privacy constraints: keep `Philippines`; remove cities, provinces, streets, buildings, ZIP codes, real PII, real client names, real amounts, and real company identifiers. No raster logo or JPEG photos.
+- Location and privacy constraints: keep `Philippines`; remove cities, provinces, streets, buildings, ZIP codes, real PII, real client names, real amounts, and real company identifiers (no tax number, phone number, email, or address). No raster logo or JPEG photos.
 
 ## Brand Commitments
 
 - Product name: AccuStandard Medical ERP & Supply Chain Dashboard. Display entity on documents: AccuStandard Medical & Diagnostic Supply Corp. (Portfolio Demo).
 - Portfolio attribution: DelegateOps.
 - Voice: follow `STYLE_GUIDE.md` in English (US): professional, conversational, calm, specific, active voice, sentence case for new UI labels and headings, no hype or vague claims.
-- The inline vector AccuStandard mark is the brand asset. The visual system keeps all identity assets local and adds no raster photography or unlicensed fonts.
+- The inline vector AccuStandard mark is a clean vector copy of the client's real logo, included by explicit decision of the user. The visual system keeps all identity assets local and adds no raster photography or unlicensed fonts.
 - Synthetic data is labeled as a portfolio demo wherever a viewer could mistake it for production records.
 
 ## Evidence on Hand
@@ -69,6 +69,6 @@ Staff use desktop and mobile browsers in warehouse, sales, purchasing, and finan
 ## Accessibility & Inclusion
 
 - WCAG 2.2 is the conformance target for new UI work.
-- Keep a 16px screen body baseline, reflow at 200% without clipping or lost function, visible `:focus-visible` rings, keyboard-operable dialogs and menus with focus containment and restoration, and at least 44px touch targets where practical.
+- Keep a 16px screen body baseline, reflow at 200% without clipping or lost function, visible `:focus-visible` rings, keyboard-operable dialogs and menus with focus containment and restoration, and minimum control targets of 36px with a mouse and 44px on touch devices.
 - Status is communicated with text and structure as well as color. Motion respects `prefers-reduced-motion` and never hides required information.
 - Tables use captions, `scope="col"` headers, responsive containment, and tabular numeric formatting.

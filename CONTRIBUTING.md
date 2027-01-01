@@ -14,9 +14,9 @@ Update every affected active document when code, UI components, dependencies, bu
 - Preserve the single-source API state model, role-specific queues, no-self-approval rule, Sales Quote GM-only approval, client acceptance evidence gate, and atomic goods receipt quantity checks.
 - Keep the demo dataset synthetic and limited to the Philippines. Do not add cities, provinces, streets, ZIP codes, real names, real contacts, real document IDs, or real amounts.
 - Keep the Go API as the runtime store. Browser `localStorage` holds only the demo reset timestamp, never business transactions.
-- Keep all fonts local. The app uses vendored Geist and Geist Mono through `next/font/local`, with no Google Fonts requests.
+- Keep all fonts local. The app uses a vendored Archivo variable font through `next/font/local`, with no Google Fonts requests.
 - Use Tailwind CSS v4 CSS-first tokens in `src/app/globals.css`. Do not add a legacy v3 tailwind config.
-- Use `AccessibleModal` for blocking dialogs and keep 44px minimum targets.
+- Use `AccessibleModal` for blocking dialogs and keep minimum targets of 36px with a mouse and 44px on touch devices.
 
 ## Validation
 

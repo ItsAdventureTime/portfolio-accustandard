@@ -1,7 +1,7 @@
 # AccuStandard Implementation Status
 
 **Last reviewed:** 2027-01-02
-**Status:** Live and verified at `https://accustandard.delegateops.business` on macOS OrbStack (`accustandard-portfolio`) through Cloudflare Tunnel. The two-container PostgreSQL 18 stack, unified Go static and API server, full demo API surface, visual system with local Geist fonts, and Philippines-only synthetic dataset all passed live HTTPS verification.
+**Status:** Production demo is live at `https://accustandard.delegateops.business` on macOS OrbStack (`accustandard-portfolio`) through Cloudflare Tunnel. Local branch `redesign/letterhead` implements Increment 06 batch 1 (Company letterhead brand base, shell and URL navigation, Dashboard, Purchasing and receiving, and data fault fixes) and is awaiting independent review before deployment.
 
 ## Current architecture
 
@@ -14,7 +14,7 @@
 - **Secret handling:** `./secrets/postgres_password.txt` (mode `700` directory, `600` file) mounts at `/run/secrets/postgres_password`. Non-secret configuration lives inline in `deploy/demo/compose.yaml` with no `.env` file.
 - **Unified Go server:** `chi/v5` router, GORM against PostgreSQL 18, `http.FileServerFS(os.DirFS(staticDir))` for the Next.js export, explicit HTTP timeouts, baseline security headers, graceful shutdown, `/healthz`, JSON 404 for unknown `/api/*` paths, `no-store` API responses, immutable `/_next/static/*` caching, and `no-cache` HTML.
 - **Database startup order:** PostgreSQL healthcheck, `003_cleanup_legacy_schema.sql`, `004_reconcile_runtime_columns.sql`, `005_inc02_schema.sql`, GORM `AutoMigrate`, then idempotent `002_seed_data.sql` and `006_inc02_seed_data.sql`.
-- **Frontend:** Next.js 16.3.0 static export (`next build --webpack`), React 19.2, Tailwind CSS v4 CSS-first tokens, Radix UI primitives, and local Geist and Geist Mono variable fonts loaded through `next/font/local`.
+- **Frontend:** Next.js 16.3.0 static export (`next build --webpack`), React 19.2, Tailwind CSS v4 CSS-first tokens, Radix UI primitives, and local Archivo variable font (`wght`, `wdth`, including `₱`) loaded through `next/font/local`.
 
 ## Implemented API surface
 
@@ -48,9 +48,9 @@ Receiving and collection allocation run inside database transactions with row lo
 
 ## Visual system
 
-"The Bound Audit Working Paper" system is documented in `DESIGN.md`. The palette uses warm paper, charcoal ink, binder board, ledger green, and oxblood. Status ticks pair `✓`, `○`, and `✕` with written labels. Geist and Geist Mono are vendored in `src/app/fonts/` under SIL OFL 1.1 with provenance records, and the app makes zero external font requests. Corners stay at 3px or tighter, shadows and gradients are removed, touch targets measure at least 44px, and print templates switch to pure white paper with charcoal ink.
+The "Company letterhead" system is documented in [`DESIGN.md`](DESIGN.md). The palette uses white canvas, tinted rail (`#f3f5fb`), brand blue (`#2f4199`), brand navy (`#1b2a6b`), brand red (`#e51d24`, logo and lower header rule only), and semantic waiting, done, and problem pairs. Workflow status is always written in plain words through `src/lib/workflow.ts`. Archivo is vendored in `src/app/fonts/Archivo-Variable.woff2` under SIL OFL 1.1 with a provenance record, and the app makes zero requests to Google Fonts. Controls use 3px corners (0px on table frames) and minimum target heights of 36px with a mouse and 44px on touch devices.
 
-Headless Chromium QA verified WCAG AA contrast on key controls, 320px and 640px reflow across all seven roles without horizontal overflow, 44px targets and modal closes, a 12px portal text floor, and zero external requests or console errors. Automated checks do not replace manual keyboard and assistive-technology review.
+Browser QA for the Increment 06 letterhead redesign (desktop and mobile viewports, contrast, keyboard flow, print previews) belongs to the independent reviewer and has not run on `redesign/letterhead` yet.
 
 ## Demo and production boundary
 
@@ -62,7 +62,15 @@ Headless Chromium QA verified WCAG AA contrast on key controls, 320px and 640px 
 
 ## Validation record
 
-### 2027-01-02 Live HTTPS, OrbStack, build, and repository hygiene verification
+### 2027-01-02 Increment 06 batch 1 (`redesign/letterhead`, pre-review implementer checks)
+
+- `npm run lint`: passed (`eslint .`).
+- `npx tsc --noEmit`: passed with zero errors.
+- `npm run build`: passed (`next build --webpack`; prerendered `/`, `/_not-found`, `/icon.svg`, and `/manifest.json` with zero external Google Fonts references).
+- `cd backend && go vet ./... && go test ./...`: passed (`cmd/server`, `internal/db`, `internal/handlers`), including new tests for `itemClass` in inventory rows and `created_at` timestamps on seeded `approval_logs`, `purchase_orders`, and `payment_requests`. `TestCleanupMigrationKeepsCurrentQuotationAndVendorInvoiceRows` skipped in the project container because `ACCUSTANDARD_TEST_DATABASE_URL` is unset.
+- Not yet run on `redesign/letterhead`: OrbStack image rebuild, live HTTPS deployment, and independent browser QA (reserved for the reviewer).
+
+### 2027-01-02 Live HTTPS, OrbStack, build, and repository hygiene verification (Increment 05 baseline)
 
 - **Live HTTPS (`https://accustandard.delegateops.business` through Cloudflare Tunnel):**
   - `GET /`: HTTP `200` (`30239` bytes), `Cache-Control: no-cache`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`.
