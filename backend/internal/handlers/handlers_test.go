@@ -131,6 +131,35 @@ func TestApplyApprovalRequiresBoardChairmanForBoardStage(t *testing.T) {
 	}
 }
 
+func TestApplyApprovalAdvancesGMStageWhileBoardIsPending(t *testing.T) {
+	newLog := func() models.ApprovalLog {
+		return models.ApprovalLog{
+			DocType: "Purchase Order", Maker: "Purchasing Officer",
+			ReviewerStatus: "APPROVED", GMStatus: "PENDING", BoardStatus: "PENDING",
+		}
+	}
+
+	for _, role := range []string{"Board Chairman", "Accounting", "Marketing"} {
+		log := newLog()
+		if err := applyApproval(&log, role); err == nil {
+			t.Fatalf("%s approval was accepted before the General Manager decided", role)
+		}
+		if log.GMStatus != "PENDING" || log.BoardStatus != "PENDING" {
+			t.Fatalf("%s changed the stages to (%s, %s)", role, log.GMStatus, log.BoardStatus)
+		}
+	}
+
+	for _, role := range []string{"General Manager", "Admin"} {
+		log := newLog()
+		if err := applyApproval(&log, role); err != nil || log.GMStatus != "APPROVED" || log.BoardStatus != "PENDING" {
+			t.Fatalf("%s approval = (%v, %s, %s), want only the GM stage approved", role, err, log.GMStatus, log.BoardStatus)
+		}
+		if err := applyApproval(&log, "Board Chairman"); err != nil || log.BoardStatus != "APPROVED" {
+			t.Fatalf("Board Chairman approval after %s = (%v, %s), want approved", role, err, log.BoardStatus)
+		}
+	}
+}
+
 func TestDecodeJSONRejectsMalformedPayload(t *testing.T) {
 	req := httptest.NewRequest("POST", "/", strings.NewReader(`{"role":"Reviewer"} {"role":"GM"}`))
 	var payload struct {

@@ -178,10 +178,14 @@ func applyApproval(log *models.ApprovalLog, role string) error {
 		if log.DocType == "Sales Quotation" && role != "Marketing" && role != "Reviewer" {
 			return workflowError{status: http.StatusForbidden, message: "Sales Quotes require Marketing review"}
 		}
-	case log.GMStatus == "PENDING" && role != "General Manager" && role != "GM":
-		return workflowError{status: http.StatusForbidden, message: "Only the General Manager may approve the GM stage"}
-	case log.BoardStatus == "PENDING" && !isBoardRole(role):
-		return workflowError{status: http.StatusForbidden, message: "Only the Board Chairman may approve the board stage"}
+	case log.GMStatus == "PENDING":
+		if role != "General Manager" && role != "GM" {
+			return workflowError{status: http.StatusForbidden, message: "Only the General Manager may approve the GM stage"}
+		}
+	case log.BoardStatus == "PENDING":
+		if !isBoardRole(role) {
+			return workflowError{status: http.StatusForbidden, message: "Only the Board Chairman may approve the board stage"}
+		}
 	}
 	if role == log.Maker || (log.DocType == "Sales Quotation" && isBoardRole(role)) {
 		return workflowError{status: http.StatusForbidden, message: "Segregation of Duties blocked self-approval or an invalid Sales Quote board approval."}
