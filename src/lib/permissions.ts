@@ -138,6 +138,13 @@ export type ReviewablePurchaseOrder = PurchaseOrderRecord & ApprovalRecord & {
 };
 
 export const getNextApprovalStage = (item: ApprovalRecord): ApprovalStage | null => {
+  if (
+    item.reviewerStatus === 'REJECTED' ||
+    item.gmStatus === 'REJECTED' ||
+    item.boardStatus === 'REJECTED'
+  ) {
+    return null;
+  }
   if (item.reviewerStatus === 'PENDING') return 'reviewer';
   if (item.gmStatus === 'PENDING') return 'gm';
   if (item.type !== 'Sales Quotation' && item.boardStatus === 'PENDING') return 'board';

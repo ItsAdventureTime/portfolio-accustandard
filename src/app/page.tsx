@@ -861,13 +861,22 @@ function WorkspaceContent() {
       try {
         const saved = await updateApproval(id, 'approve');
         if (!saved) throw new Error('The API did not commit the approval.');
-        setApprovalsList((prev) => prev.map((item) => (
-          item.id === saved.id || item.qrn === saved.qrn ? saved : item
-        )));
-        const refreshedRfps = await getRFPs();
+        const [refreshedApprovals, refreshedPOs, refreshedRfps] = await Promise.all([
+          getApprovals(),
+          getPurchaseOrders(),
+          getRFPs(),
+        ]);
+        if (Array.isArray(refreshedApprovals)) {
+          setApprovalsList(refreshedApprovals);
+        } else {
+          setApprovalsList((prev) => prev.map((item) => (
+            item.id === saved.id || item.qrn === saved.qrn ? saved : item
+          )));
+        }
+        if (Array.isArray(refreshedPOs)) setPoList(refreshedPOs);
         if (Array.isArray(refreshedRfps)) setRfpList(refreshedRfps);
-        showNotification({ severity: 'success', title: 'Approval committed', message: `Approval stage ${stage.toUpperCase()} committed to the Go API.` });
-        addAuditLog(`Committed ${stage.toUpperCase()} approval for ${id} through the Go API`);
+        showNotification({ severity: 'success', title: 'Approval committed', message: `${target.qrn} approved.` });
+        addAuditLog(`Committed ${stage.toUpperCase()} approval for ${target.qrn} through the Go API`);
         return true;
       } catch (error) {
         showNotification({ severity: 'error', title: 'Approval was not committed', message: error instanceof Error ? error.message : 'API error' });
@@ -875,18 +884,109 @@ function WorkspaceContent() {
       }
     }
 
+    const updatedApproval = {
+      ...target,
+      reviewerStatus: stage === 'reviewer' ? 'APPROVED' : target.reviewerStatus,
+      gmStatus: stage === 'gm' ? 'APPROVED' : target.gmStatus,
+      boardStatus: stage === 'board' ? 'APPROVED' : target.boardStatus,
+    };
+    setApprovalsList((prev) => prev.map((item) => (item.id === id ? updatedApproval : item)));
+
+    if (target.type === 'Purchase Order') {
+      const nextPoStatus =
+        updatedApproval.reviewerStatus === 'PENDING'
+          ? 'PENDING_ACCOUNTING'
+          : updatedApproval.gmStatus === 'PENDING'
+            ? 'PENDING_GM'
+            : updatedApproval.boardStatus === 'PENDING'
+              ? 'PENDING_BOARD'
+              : 'APPROVED';
+      setPoList((prev) =>
+        prev.map((po) =>
+          po.poNumber === target.qrn
+            ? {
+                ...po,
+                accountingApproved: updatedApproval.reviewerStatus === 'APPROVED',
+                gmApproved: updatedApproval.gmStatus === 'APPROVED',
+                boardApproved: updatedApproval.boardStatus === 'APPROVED',
+                status: nextPoStatus,
+              }
+            : po,
+        ),
+      );
+    } else if (target.type === 'Request for Payment') {
+      const nextRfpStatus =
+        updatedApproval.gmStatus === 'PENDING'
+          ? 'PENDING_GM'
+          : updatedApproval.boardStatus === 'PENDING'
+            ? 'PENDING_BOARD'
+            : updatedApproval.boardStatus === 'APPROVED'
+              ? 'APPROVED_BOARD'
+              : 'APPROVED';
+      setRfpList((prev) =>
+        prev.map((rfp) => (rfp.rfpNo === target.qrn ? { ...rfp, status: nextRfpStatus } : rfp)),
+      );
+    }
+
+    showNotification({ severity: 'info', title: 'Preview only', message: `${target.qrn} approval was not persisted because the API is offline.` });
+    addAuditLog(`Demo-only preview of ${stage.toUpperCase()} approval for ${target.qrn}`);
+    return true;
+  };
+
+  // Handle Rejection Action
+  const handleRejectItem = async (id: string, stage: ApprovalStage): Promise<boolean> => {
+    const target = approvalsList.find((item) => item.id === id);
+    if (!target) return false;
+    if (!canApproveApprovalStage(viewAsRole, stage, target)) {
+      showNotification({ severity: 'info', title: 'Access restricted', message: `Role [${viewAsRole}] cannot reject at the ${stage.toUpperCase()} stage.` });
+      return false;
+    }
+
+    if (apiOnline) {
+      try {
+        const saved = await updateApproval(id, 'reject');
+        if (!saved) throw new Error('The API did not commit the rejection.');
+        const [refreshedApprovals, refreshedPOs, refreshedRfps] = await Promise.all([
+          getApprovals(),
+          getPurchaseOrders(),
+          getRFPs(),
+        ]);
+        if (Array.isArray(refreshedApprovals)) {
+          setApprovalsList(refreshedApprovals);
+        } else {
+          setApprovalsList((prev) => prev.map((item) => (
+            item.id === saved.id || item.qrn === saved.qrn ? saved : item
+          )));
+        }
+        if (Array.isArray(refreshedPOs)) setPoList(refreshedPOs);
+        if (Array.isArray(refreshedRfps)) setRfpList(refreshedRfps);
+        showNotification({ severity: 'warning', title: 'Document rejected', message: `${target.qrn} was rejected.` });
+        addAuditLog(`Rejected ${target.qrn} at ${stage.toUpperCase()} stage through the Go API`);
+        return true;
+      } catch (error) {
+        showNotification({ severity: 'error', title: 'Rejection was not committed', message: error instanceof Error ? error.message : 'API error' });
+        return false;
+      }
+    }
+
     setApprovalsList((prev) =>
       prev.map((item) => {
-        if (item.id === id) {
-          if (stage === 'reviewer') return { ...item, reviewerStatus: 'APPROVED' };
-          if (stage === 'gm') return { ...item, gmStatus: 'APPROVED' };
-          if (stage === 'board') return { ...item, boardStatus: 'APPROVED' };
-        }
-        return item;
-      })
+        if (item.id !== id) return item;
+        if (stage === 'reviewer') return { ...item, reviewerStatus: 'REJECTED' };
+        if (stage === 'gm') return { ...item, gmStatus: 'REJECTED' };
+        return { ...item, boardStatus: 'REJECTED' };
+      }),
     );
-    showNotification({ severity: 'info', title: 'Preview only', message: `Approval stage ${stage.toUpperCase()} was not persisted.` });
-    addAuditLog(`Demo-only preview of ${stage.toUpperCase()} approval for item #${id}`);
+    if (target.type === 'Purchase Order') {
+      setPoList((prev) => prev.map((po) => (po.poNumber === target.qrn ? { ...po, status: 'REJECTED' } : po)));
+    } else if (target.type === 'Request for Payment') {
+      setRfpList((prev) => prev.map((rfp) => (rfp.rfpNo === target.qrn ? { ...rfp, status: 'REJECTED' } : rfp)));
+    } else if (target.type === 'Sales Quotation') {
+      setQuotationsList((prev) => prev.map((q) => (q.qrn === target.qrn ? { ...q, status: 'REJECTED' } : q)));
+    }
+
+    showNotification({ severity: 'info', title: 'Preview only', message: `${target.qrn} rejection was not persisted because the API is offline.` });
+    addAuditLog(`Demo-only preview of ${stage.toUpperCase()} rejection for ${target.qrn}`);
     return true;
   };
 
@@ -1061,13 +1161,18 @@ function WorkspaceContent() {
           {activeView === 'overview' && (
             <ExecutiveOverview
               approvalsList={roleScopedData.pendingApprovals}
-              reviewablePOItems={roleScopedData.reviewablePurchaseOrders}
+              allApprovals={approvalsList}
+              poList={poList}
+              rfpList={rfpList}
+              quotationsList={quotationsList}
+              vendorInvoices={vendorInvoices}
               roleScopedData={roleScopedData}
               viewAsRole={viewAsRole}
+              pathname={pathname}
               onApproveItem={handleApproveItem}
-              onSelectTab={handleSelectTab}
+              onRejectItem={handleRejectItem}
+              onSelectView={(view) => navigateToView(view, 'push')}
               onOpenQBOQueue={() => setIsQboQueueOpen(true)}
-              onOpenCreateQuotationModal={() => setIsCreateQuotationOpen(true)}
             />
           )}
 
