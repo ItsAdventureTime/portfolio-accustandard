@@ -85,7 +85,7 @@ export const NAV_ITEMS: readonly NavItemDefinition[] = [
     permissionTab: 'quotations',
     keywords: ['rfq', 'quote', 'quotation', 'sales', 'roi', 'client'],
     getCount: (data) => data.activeRfqs.length + data.waitingQuotes.length,
-    getSpokenCount: (n) => `${n} active ${n === 1 ? 'RFQ or waiting quote' : 'RFQs and waiting quotes'}`,
+    getSpokenCount: (n) => `${n} ${n === 1 ? 'request or quotation' : 'requests and quotations'} to follow up`,
   },
   {
     view: 'inventory',
@@ -220,3 +220,9 @@ export function getNavigationGroups(
   }
   return groups.filter((entry) => entry.items.length > 0);
 }
+
+/** The screen names a role sees in the menu. */
+export const getAllowedNavLabels = (role: string): string[] => {
+  const tabs = getAllowedTabs(role);
+  return NAV_ITEMS.filter((item) => tabs.includes(item.permissionTab)).map((item) => item.label);
+};

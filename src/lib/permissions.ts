@@ -87,6 +87,8 @@ export interface ApprovalRecord {
 export interface InventoryRecord {
   available?: number | string;
   onHand?: number | string;
+  reorderLevel?: number | string;
+  sku?: string;
   [key: string]: unknown;
 }
 
@@ -184,17 +186,32 @@ const asNumber = (value: unknown): number => {
   return Number.isFinite(numberValue) ? numberValue : 0;
 };
 
-export const selectActiveRfqs = <T extends RfqRecord>(rfqs: readonly T[]): T[] =>
-  rfqs.filter((rfq) => !['CLOSED', 'CONVERTED'].includes(rfq.currentStage || ''));
+/** Client requests that still need a quotation. */
+export const selectActiveRfqs = <T extends RfqRecord>(rfqs: readonly T[], quotations: readonly QuotationRecord[]): T[] =>
+  rfqs.filter(
+    (rfq) => !['CLOSED', 'CONVERTED'].includes(rfq.currentStage || '') && !quotations.some((quote) => quote.rfqNo && quote.rfqNo === rfq.rfqNo),
+  );
 
 export const selectWaitingQuotes = <T extends QuotationRecord>(quotations: readonly T[]): T[] =>
   quotations.filter((quote) => ['AWAITING_CLIENT_APPROVAL', 'PENDING_CLIENT_SIGNATURE', 'CLIENT_APPROVAL_PENDING'].includes(quote.status || ''));
 
 export const selectIncomingPOs = <T extends PurchaseOrderRecord>(purchaseOrders: readonly T[]): T[] =>
-  purchaseOrders.filter((purchaseOrder) => asNumber(purchaseOrder.rrQtyReceived) < asNumber(purchaseOrder.poQty));
+  purchaseOrders.filter((purchaseOrder) =>
+    purchaseOrder.status !== 'REJECTED' && asNumber(purchaseOrder.rrQtyReceived) < asNumber(purchaseOrder.poQty));
 
-export const selectCriticalStock = <T extends InventoryRecord>(inventory: readonly T[]): T[] =>
-  inventory.filter((item) => asNumber(item.available ?? item.onHand) < 50);
+/** One record per product whose stock across all lots is at or below its reorder level. */
+export const selectCriticalStock = <T extends InventoryRecord>(inventory: readonly T[]): T[] => {
+  const available = new Map<unknown, number>();
+  for (const lot of inventory) {
+    available.set(lot.sku, (available.get(lot.sku) ?? 0) + asNumber(lot.available ?? lot.onHand));
+  }
+  const seen = new Set<unknown>();
+  return inventory.filter((lot) => {
+    if (seen.has(lot.sku)) return false;
+    seen.add(lot.sku);
+    return (available.get(lot.sku) ?? 0) <= asNumber(lot.reorderLevel);
+  });
+};
 
 export const selectOpenReceivables = <T extends SoaRecord>(rows: readonly T[]): T[] =>
   rows.filter((row) => asNumber(row.invoiceBalance ?? row.balance) > 0);
@@ -271,7 +288,7 @@ export const selectRoleScopedDashboardData = ({
     pendingApprovals,
     pendingPOApprovals: selectPendingPOApprovals(approvals, normalizedRole),
     pendingRfpApprovals: selectPendingRfpApprovals(approvals, normalizedRole),
-    activeRfqs: canView('quotations') ? selectActiveRfqs(rfqs) : [],
+    activeRfqs: canView('quotations') ? selectActiveRfqs(rfqs, quotations) : [],
     waitingQuotes: canView('quotations') ? selectWaitingQuotes(quotations) : [],
     incomingPOs: canView('purchasing') ? selectIncomingPOs(purchaseOrders) : [],
     criticalStock: canView('inventory') ? selectCriticalStock(inventory) : [],
@@ -280,3 +297,13 @@ export const selectRoleScopedDashboardData = ({
     reviewablePurchaseOrders: selectReviewablePurchaseOrders(approvals, purchaseOrders, normalizedRole),
   };
 };
+
+// These match the roles that the server accepts for each action.
+export const canAddStock = (role: string): boolean =>
+  ['Warehouse', 'Admin', 'General Manager'].includes(normalizeRole(role));
+
+export const canWriteQuotations = (role: string): boolean =>
+  ['Sales', 'Marketing', 'Admin', 'General Manager'].includes(normalizeRole(role));
+
+export const canEditStatements = (role: string): boolean =>
+  ['Bookkeeper', 'Admin', 'General Manager'].includes(normalizeRole(role));

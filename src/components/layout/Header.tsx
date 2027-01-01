@@ -70,10 +70,10 @@ export const Header: React.FC<HeaderProps> = ({
   }> = [
     { id: 'create-new', label: 'Create new', visible: canUseOperation(viewAsRole, 'create'), icon: Plus, onSelect: onOpenCreateNew },
     { id: 'export-report', label: 'Export report', visible: canUseOperation(viewAsRole, 'export'), icon: Download, onSelect: onOpenExport },
-    { id: 'startup-import', label: 'Startup import', visible: canUseOperation(viewAsRole, 'import') && canOpenAdmin, icon: Upload, onSelect: onOpenStartupImport },
-    { id: 'qbo-sync', label: 'QBO sync queue', visible: canUseOperation(viewAsRole, 'qbo'), icon: Database, onSelect: onOpenQBOQueue },
-    { id: 'barcode-manager', label: 'Barcode manager', visible: canUseOperation(viewAsRole, 'barcode'), icon: Barcode, onSelect: onOpenProductManager },
-    { id: 'barcode-scanner', label: 'Barcode scanner', visible: canUseOperation(viewAsRole, 'scanner'), icon: ScanLine, onSelect: onOpenScanner },
+    { id: 'startup-import', label: 'Check an import file', visible: canUseOperation(viewAsRole, 'import') && canOpenAdmin, icon: Upload, onSelect: onOpenStartupImport },
+    { id: 'qbo-sync', label: 'QuickBooks export list', visible: canUseOperation(viewAsRole, 'qbo'), icon: Database, onSelect: onOpenQBOQueue },
+    { id: 'barcode-manager', label: 'Barcode list', visible: canUseOperation(viewAsRole, 'barcode'), icon: Barcode, onSelect: onOpenProductManager },
+    { id: 'barcode-scanner', label: 'Scan barcode', visible: canUseOperation(viewAsRole, 'scanner'), icon: ScanLine, onSelect: onOpenScanner },
     { id: 'install-app', label: 'Install app', visible: canUseOperation(viewAsRole, 'pwa'), icon: Smartphone, onSelect: onOpenPWAInstall },
   ].filter((item) => item.visible);
 
@@ -161,7 +161,7 @@ export const Header: React.FC<HeaderProps> = ({
       ? 'connecting'
       : connectionState === 'live'
         ? 'live data'
-        : 'offline, not saved';
+        : 'sample data';
 
   return (
     <header
@@ -174,7 +174,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenMobileDrawer}
-            className="hidden min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-[3px] border border-transparent text-ink hover:bg-canvas-tint sm:inline-flex lg:hidden"
+            className="hidden min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[3px] border border-transparent text-ink hover:bg-canvas-tint sm:inline-flex lg:hidden"
             aria-label="Open navigation menu"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
@@ -186,18 +186,18 @@ export const Header: React.FC<HeaderProps> = ({
           type="button"
           onClick={onOpenCommandPalette}
           className="ml-5 hidden h-[38px] w-[360px] max-w-[34vw] items-center gap-2 rounded-[3px] border border-line-control bg-canvas px-3 text-left text-sm text-ink-muted hover:border-brand-navy hover:text-ink lg:flex"
-          aria-label="Search documents, SKUs, clients"
+          aria-label="Search documents, products, clients"
         >
           <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-          <span className="truncate">Search documents, SKUs, clients</span>
+          <span className="truncate">Search documents, products, clients</span>
         </button>
 
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-[3px] border border-transparent text-ink-muted hover:bg-canvas-tint hover:text-ink lg:hidden"
-            aria-label="Search documents, SKUs, clients"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[3px] border border-transparent text-ink-muted hover:bg-canvas-tint hover:text-ink lg:hidden"
+            aria-label="Search documents, products, clients"
           >
             <Search className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -264,7 +264,7 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-label="Demo role"
                 value={viewAsRole}
                 onChange={(event) => onChangeRole(normalizeRole(event.target.value))}
-                className="min-h-[36px] min-w-0 max-w-[155px] cursor-pointer appearance-none truncate rounded-[3px] bg-transparent py-0.5 pl-0 pr-5 sm:pl-1.5 sm:pr-6 text-right text-sm font-semibold text-ink hover:bg-canvas-tint sm:max-w-[190px] sm:text-[15px]"
+                className="min-h-[36px] min-w-0 max-w-[155px] max-md:min-h-[44px] cursor-pointer appearance-none truncate rounded-[3px] bg-transparent py-0.5 pl-0 pr-5 sm:pl-1.5 sm:pr-6 text-right text-sm font-semibold text-ink hover:bg-canvas-tint sm:max-w-[190px] sm:text-[15px]"
               >
                 {ROLE_OPTIONS.map(({ value, label }) => (
                   <option key={value} value={value} className="bg-canvas text-ink">

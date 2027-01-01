@@ -1,24 +1,16 @@
 'use client';
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as Toast from '@radix-ui/react-toast';
-import { CheckCircle2, Info, TriangleAlert, X } from 'lucide-react';
+import { CheckCircle2, Info, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'error';
-
-export interface NotificationAction {
-  label: string;
-  onSelect: () => void;
-}
 
 export interface NotificationInput {
   id?: string;
   severity: NotificationSeverity;
   title?: string;
   message: string;
-  action?: NotificationAction;
-  duration?: number;
-  mode?: 'foreground' | 'background';
 }
 
 export interface NotificationItem extends NotificationInput {
@@ -29,6 +21,8 @@ export interface NotificationItem extends NotificationInput {
 const MAX_QUEUED_NOTIFICATIONS = 20;
 const MAX_VISIBLE_NOTIFICATIONS = 4;
 const DEFAULT_DURATION = 5000;
+/** A little longer than --motion-exit in globals.css. */
+const EXIT_MS = 180;
 const SEVERITY_DURATION: Record<NotificationSeverity, number> = {
   info: 5000,
   success: 4500,
@@ -69,7 +63,7 @@ export const useNotificationQueue = () => {
 
 const severityMeta: Record<NotificationSeverity, {
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: LucideIcon;
 }> = {
   info: { label: 'Information', icon: Info },
   success: { label: 'Success', icon: CheckCircle2 },
@@ -82,63 +76,51 @@ interface NotificationCenterProps {
   onDismiss: (id: string) => void;
 }
 
+/** Plays the exit animation before the message leaves the list. */
+function NotificationToast({ notification, onDismiss }: { notification: NotificationItem; onDismiss: (id: string) => void }) {
+  const [isOpen, setIsOpen] = useState(true);
+  const meta = severityMeta[notification.severity];
+  const Icon = meta.icon;
+
+  useEffect(() => {
+    if (isOpen) return undefined;
+    const timer = window.setTimeout(() => onDismiss(notification.id), EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, notification.id, onDismiss]);
+
+  return (
+    <Toast.Root
+      open={isOpen}
+      type={notification.severity === 'info' ? 'background' : 'foreground'}
+      duration={SEVERITY_DURATION[notification.severity]}
+      onOpenChange={setIsOpen}
+      className="notification-toast"
+      data-severity={notification.severity}
+    >
+      <Icon className="notification-toast-icon h-5 w-5 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 flex-1 py-2">
+        <span className="sr-only">{meta.label}: </span>
+        {notification.title && <Toast.Title className="notification-toast-title">{notification.title}</Toast.Title>}
+        <Toast.Description>{notification.message}</Toast.Description>
+      </div>
+      <Toast.Close asChild>
+        <button type="button" className="notification-toast-close" aria-label="Dismiss message">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </Toast.Close>
+    </Toast.Root>
+  );
+}
+
 export const NotificationCenter: React.FC<NotificationCenterProps> = ({ notifications, onDismiss }) => {
   const visibleNotifications = notifications.slice(0, MAX_VISIBLE_NOTIFICATIONS);
 
   return (
-    <Toast.Provider duration={DEFAULT_DURATION} label="Notifications" swipeDirection="right">
-      {visibleNotifications.map((notification) => {
-        const meta = severityMeta[notification.severity];
-        const Icon = meta.icon;
-        const toastType = notification.mode ?? (
-          notification.severity === 'info' ? 'background' : 'foreground'
-        );
-
-        return (
-          <Toast.Root
-            key={notification.id}
-            open
-            type={toastType}
-            duration={notification.duration ?? SEVERITY_DURATION[notification.severity]}
-            onOpenChange={(open) => {
-              if (!open) onDismiss(notification.id);
-            }}
-            className="notification-toast"
-            data-severity={notification.severity}
-          >
-            <span className="notification-toast-icon" aria-hidden="true">
-              <Icon className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="sr-only">{meta.label}: </span>
-              {notification.title && <Toast.Title className="notification-toast-title">{notification.title}</Toast.Title>}
-              <Toast.Description className="notification-toast-message">
-                {notification.message}
-              </Toast.Description>
-              {notification.action && (
-                <Toast.Action
-                  altText={notification.action.label}
-                  asChild
-                  onSelect={() => {
-                    notification.action?.onSelect();
-                    onDismiss(notification.id);
-                  }}
-                >
-                  <button type="button" className="notification-toast-action">
-                    {notification.action.label}
-                  </button>
-                </Toast.Action>
-              )}
-            </div>
-            <Toast.Close asChild>
-              <button type="button" className="notification-toast-close" aria-label="Dismiss notification">
-                <X className="h-4 w-4" />
-              </button>
-            </Toast.Close>
-          </Toast.Root>
-        );
-      })}
-      <Toast.Viewport className="notification-viewport" aria-label="Notifications" />
+    <Toast.Provider duration={DEFAULT_DURATION} label="Message" swipeDirection="right">
+      {visibleNotifications.map((notification) => (
+        <NotificationToast key={notification.id} notification={notification} onDismiss={onDismiss} />
+      ))}
+      <Toast.Viewport className="notification-viewport" label="Messages" />
     </Toast.Provider>
   );
 };

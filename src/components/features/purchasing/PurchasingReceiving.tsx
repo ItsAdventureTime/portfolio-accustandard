@@ -7,7 +7,7 @@ import {
   ChevronUp,
   Search,
 } from 'lucide-react';
-import { AccessibleModal } from '@/components/common/AccessibleModal';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { selectReceivablePurchaseOrders } from '@/lib/navigation';
 import { useDecisionFocus } from '@/lib/useDecisionFocus';
 import {
@@ -26,8 +26,8 @@ import {
   formatPeso,
   hasRecordedVendorInvoice,
   parseDateTimestamp,
+  toneClass,
   type VendorInvoiceLike,
-  type WorkflowTone,
 } from '@/lib/workflow';
 
 interface PurchasingReceivingProps {
@@ -36,6 +36,7 @@ interface PurchasingReceivingProps {
   approvalsList: readonly ApprovalRecord[];
   vendorInvoices: readonly VendorInvoiceLike[];
   viewAsRole: Role;
+  initialSearch: string;
   onOpenAddPO: () => void;
   onOpenReceivingModal: (poId?: string) => void;
   onOpenVendorInvoiceModal?: (po?: PurchaseOrderRecord) => void;
@@ -60,19 +61,13 @@ const STATUS_FILTER_OPTIONS = [
   'Rejected',
 ] as const;
 
-function toneClass(tone: WorkflowTone): string {
-  if (tone === 'waiting') return 'text-waiting';
-  if (tone === 'done') return 'text-done';
-  if (tone === 'problem') return 'text-problem';
-  return 'text-ink-muted';
-}
-
 export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
   mode,
   poList,
   approvalsList,
   vendorInvoices,
   viewAsRole,
+  initialSearch,
   onOpenAddPO,
   onOpenReceivingModal,
   onOpenVendorInvoiceModal,
@@ -80,7 +75,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
   onApproveItem,
   onRejectItem,
 }) => {
-  const [filterText, setFilterText] = useState('');
+  const [filterText, setFilterText] = useState(initialSearch);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [sortKey, setSortKey] = useState<SortKey>('ordered');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
@@ -92,6 +87,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
     poNumber: string;
     stage: ApprovalStage;
   } | null>(null);
+  const [isRejectOpen, setIsRejectOpen] = useState(false);
   const { isLocked, finishDecision, failDecision } = useDecisionFocus(busyApprovalId !== null);
 
   const canReceive = RECEIVE_ROLES.has(viewAsRole);
@@ -229,13 +225,13 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
     }
   };
 
-  const handleConfirmReject = async () => {
-    if (!rejectTarget || busyApprovalId) return;
+  const handleConfirmReject = async (): Promise<boolean> => {
+    if (!rejectTarget || busyApprovalId) return false;
     setBusyApprovalId(rejectTarget.approvalId);
     try {
       const ok = await onRejectItem(rejectTarget.approvalId, rejectTarget.stage);
-      setRejectTarget(null);
       if (ok) settleDecision(rejectTarget.rowId);
+      return ok;
     } finally {
       setBusyApprovalId(null);
     }
@@ -333,6 +329,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
               onClick={() => {
                 if (busyApprovalId || isLocked()) return;
                 setRejectTarget({ approvalId, rowId: row.id, poNumber: row.poNumber, stage });
+                setIsRejectOpen(true);
               }}
               className="lh-btn-secondary"
             >
@@ -396,7 +393,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
             </h1>
             <p className="mt-1 text-sm text-ink-muted">
               {receivableOrders.length > 0
-                ? `${receivableOrders.length} ${receivableOrders.length === 1 ? 'order' : 'orders'} ready for delivery`
+                ? `${receivableOrders.length} ${receivableOrders.length === 1 ? 'order' : 'orders'} to receive`
                 : 'No approved orders are waiting for delivery.'}
             </p>
           </div>
@@ -441,7 +438,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
                           {row.poNumber}
                         </td>
                         <td>{row.vendorName}</td>
-                        <td className="min-[1440px]:max-w-[260px] min-[1440px]:truncate">{row.itemDescription}</td>
+                        <td>{row.itemDescription}</td>
                         <td className="whitespace-nowrap text-right tabular-nums">{row.poQty}</td>
                         <td className="whitespace-nowrap text-right tabular-nums">{row.rrQtyReceived}</td>
                         <td className="whitespace-nowrap text-right font-semibold tabular-nums">{remaining}</td>
@@ -559,9 +556,9 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
             type="search"
             value={filterText}
             onChange={(event) => setFilterText(event.target.value)}
-            placeholder="Filter by number, vendor, item, SKU"
-            aria-label="Filter purchase orders by number, vendor, item, or SKU"
-            className="h-9 w-full rounded-[3px] border border-line-control bg-canvas pl-9 pr-3 text-sm text-ink"
+            placeholder="Search number, vendor, item, or SKU"
+            aria-label="Search purchase orders"
+            className="lh-filter w-full pl-9"
           />
         </div>
 
@@ -569,7 +566,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
           aria-label="Filter purchase orders by status"
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value)}
-          className="h-9 rounded-[3px] border border-line-control bg-canvas px-3 text-sm text-ink"
+          className="lh-filter"
         >
           <option value="ALL">All statuses</option>
           {STATUS_FILTER_OPTIONS.map((label) => (
@@ -641,16 +638,12 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
                             onClick={() => setExpandedId(isExpanded ? '__none__' : row.id)}
                             className="inline-flex min-h-[36px] items-center gap-1.5 bg-transparent p-0 text-left font-semibold text-brand-blue hover:underline underline-offset-4"
                           >
-                            {isExpanded ? (
-                              <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            ) : (
-                              <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            )}
+                            <ChevronRight className="lh-disclosure h-4 w-4 shrink-0" data-open={isExpanded} aria-hidden="true" />
                             <span>{row.poNumber}</span>
                           </button>
                         </td>
-                        <td className="min-[1440px]:whitespace-nowrap">{row.vendorName}</td>
-                        <td className="hidden max-w-[230px] truncate min-[1440px]:table-cell">{row.itemDescription}</td>
+                        <td>{row.vendorName}</td>
+                        <td className="hidden min-[1440px]:table-cell">{row.itemDescription}</td>
                         <td className="whitespace-nowrap">{row.orderedDate}</td>
                         <td className="whitespace-nowrap text-right tabular-nums">
                           {row.rrQtyReceived} of {row.poQty}
@@ -667,7 +660,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
                         <tr id={detailId} className="lh-row-detail">
                           <td colSpan={8}>
                             <div
-                              className="lh-detail"
+                              className="lh-detail" data-moved={expandedId !== null}
                               style={{ '--detail-columns': '1fr 1fr 1fr 1.2fr auto' } as React.CSSProperties}
                             >
                               <div className="min-[1440px]:hidden">
@@ -759,52 +752,14 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
         You cannot receive more than the approved quantity. Order, receipt and invoice must agree before payment.
       </p>
 
-      {/* Reject confirmation modal */}
-      <AccessibleModal
-        isOpen={Boolean(rejectTarget)}
-        onClose={() => {
-          if (!busyApprovalId) setRejectTarget(null);
-        }}
-        title={rejectTarget ? `Reject ${rejectTarget.poNumber}?` : 'Reject purchase order'}
-        description={
-          rejectTarget
-            ? `Reject ${rejectTarget.poNumber}? This ends its approval. You cannot undo it here.`
-            : undefined
-        }
-        size="sm"
-        dialogRole="alertdialog"
-      >
-        {rejectTarget && (
-          <div className="modal-panel">
-            <div className="modal-header">
-              <h2>Reject {rejectTarget.poNumber}?</h2>
-            </div>
-            <div className="modal-body">
-              <p className="text-sm text-ink">
-                Reject {rejectTarget.poNumber}? This ends its approval. You cannot undo it here.
-              </p>
-            </div>
-            <div className="modal-footer">
-              <button
-                type="button"
-                disabled={busyApprovalId === rejectTarget.approvalId}
-                onClick={() => setRejectTarget(null)}
-                className="lh-btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={busyApprovalId === rejectTarget.approvalId}
-                onClick={() => void handleConfirmReject()}
-                className="lh-btn-danger"
-              >
-                {busyApprovalId === rejectTarget.approvalId ? 'Rejecting…' : 'Reject'}
-              </button>
-            </div>
-          </div>
-        )}
-      </AccessibleModal>
+      <ConfirmDialog
+        isOpen={isRejectOpen}
+        onClose={() => setIsRejectOpen(false)}
+        title={`Reject ${rejectTarget?.poNumber ?? 'this document'}?`}
+        intro="This ends the approval. You cannot undo it here."
+        confirmLabel="Reject"
+        onConfirm={handleConfirmReject}
+      />
     </div>
   );
 };

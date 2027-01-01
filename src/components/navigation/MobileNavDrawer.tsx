@@ -84,10 +84,10 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
   }> = [
     { id: 'create-new', label: 'Create new', icon: Plus, visible: canUseOperation(viewAsRole, 'create'), onSelect: onOpenCreateNew },
     { id: 'export', label: 'Export report', icon: Download, visible: canUseOperation(viewAsRole, 'export'), onSelect: onOpenExport },
-    { id: 'startup-import', label: 'Startup import', icon: Upload, visible: canUseOperation(viewAsRole, 'import') && canOpenAdmin, onSelect: onOpenStartupImport },
-    { id: 'qbo-queue', label: 'QBO sync queue', icon: Database, visible: canUseOperation(viewAsRole, 'qbo'), onSelect: onOpenQBOQueue, count: roleScopedData.queuedQboItems.length },
-    { id: 'barcode-manager', label: 'Barcode manager', icon: QrCode, visible: canUseOperation(viewAsRole, 'barcode'), onSelect: onOpenProductManager },
-    { id: 'barcode-scanner', label: 'Barcode scanner', icon: Camera, visible: canUseOperation(viewAsRole, 'scanner'), onSelect: onOpenScanner },
+    { id: 'startup-import', label: 'Check an import file', icon: Upload, visible: canUseOperation(viewAsRole, 'import') && canOpenAdmin, onSelect: onOpenStartupImport },
+    { id: 'qbo-queue', label: 'QuickBooks export list', icon: Database, visible: canUseOperation(viewAsRole, 'qbo'), onSelect: onOpenQBOQueue, count: roleScopedData.queuedQboItems.length },
+    { id: 'barcode-manager', label: 'Barcode list', icon: QrCode, visible: canUseOperation(viewAsRole, 'barcode'), onSelect: onOpenProductManager },
+    { id: 'barcode-scanner', label: 'Scan barcode', icon: Camera, visible: canUseOperation(viewAsRole, 'scanner'), onSelect: onOpenScanner },
     { id: 'install-app', label: 'Install app', icon: Smartphone, visible: canUseOperation(viewAsRole, 'pwa'), onSelect: onOpenPWAInstall },
   ].filter((item) => item.visible);
 
@@ -112,8 +112,11 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
       <Dialog.Portal>
         <Dialog.Overlay className="modal-overlay" />
         <Dialog.Content
-          className="modal-viewport modal-viewport--sheet modal-viewport--md p-0"
+          className="modal-viewport modal-viewport--sheet modal-viewport--md"
           onCloseAutoFocus={handleCloseAutoFocus}
+          onPointerDown={(event) => {
+            if (event.target === event.currentTarget) onClose();
+          }}
         >
           <Dialog.Title className="sr-only">Navigation menu</Dialog.Title>
           <Dialog.Description className="sr-only">
@@ -160,12 +163,12 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                 className="lh-btn-secondary w-full justify-start text-ink-muted font-normal"
               >
                 <Search className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                <span>Search documents, SKUs, clients</span>
+                <span>Search documents, products, clients</span>
               </button>
 
               {operationItems.length > 0 && (
                 <details className="rounded-[3px] border border-line-control bg-canvas">
-                  <summary className="flex min-h-[36px] items-center justify-between px-3 py-1.5 text-sm font-semibold text-ink">
+                  <summary className="flex min-h-[44px] items-center justify-between px-3 py-1.5 text-sm font-semibold text-ink">
                     <span className="flex items-center gap-2">
                       <Wrench className="h-4 w-4 text-brand-blue" aria-hidden="true" />
                       More tools
@@ -181,7 +184,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                           onClose();
                           onSelect();
                         }}
-                        className="flex min-h-[36px] w-full items-center gap-2 rounded-[3px] px-2.5 py-1.5 text-left text-sm font-medium text-ink hover:bg-canvas-tint"
+                        className="flex min-h-[44px] w-full items-center gap-2 rounded-[3px] px-2.5 py-1.5 text-left text-sm font-medium text-ink hover:bg-canvas-tint"
                       >
                         <Icon className="h-4 w-4 text-brand-blue" aria-hidden="true" />
                         <span>{label}</span>

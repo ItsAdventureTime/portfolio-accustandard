@@ -1,198 +1,70 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Package, Plus, Check, Calendar, MapPin, Building2 } from 'lucide-react';
-import { AccessibleModal } from '@/components/common/AccessibleModal';
+import { DialogFrame, StepForm } from '@/components/common/DialogFrame';
+import { Field } from '@/components/common/Field';
+import { CENTRAL_DEPOT, NORTH_HUB } from '@/lib/demoData';
+import { todayIso } from '@/lib/workflow';
 
 interface AddStockModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddStockBatch: (newStockItem: any) => void | Promise<boolean | void>;
+  inventoryList: any[];
+  onAddStockBatch: (stock: any) => Promise<boolean>;
 }
 
-export const AddStockModal: React.FC<AddStockModalProps> = ({
-  isOpen,
-  onClose,
-  onAddStockBatch,
-}) => {
-  const [sku, setSku] = useState('ACC-CHEM-204');
-  const [description, setDescription] = useState('Clinical Chemistry Metabolic Panel Kit');
-  const [location, setLocation] = useState<'North Hub (PH)' | 'Central Depot (PH)'>('Central Depot (PH)');
-  const [lotNumber, setLotNumber] = useState('LOT-2026-E1');
-  const [expiryDate, setExpiryDate] = useState('2027-10-31');
-  const [onHand, setOnHand] = useState(100);
-  const [unit, setUnit] = useState('Kits');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  if (!isOpen) return null;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sku.trim() || !description.trim()) return;
-
-    const formattedSku = sku.trim().toUpperCase();
-    const qty = Number(onHand);
-
-    const newStockItem = {
-      id: `inv-${Date.now()}`,
-      sku: formattedSku,
-      description,
-      location,
-      lotNumber: lotNumber || 'LOT-2026-X1',
-      expiryDate,
-      onHand: qty,
-      qty,
-      reserved: 0,
-      available: qty,
-      unit: unit || 'Kits',
-      status: 'NORMAL',
-    };
-
-    setIsSubmitting(true);
-    try {
-      const committed = await onAddStockBatch(newStockItem);
-      if (committed === false) return;
-    } finally {
-      setIsSubmitting(false);
-    }
-    onClose();
-  };
+function StockForm({ onClose, inventoryList, onAddStockBatch }: Omit<AddStockModalProps, 'isOpen'>) {
+  const products = inventoryList.filter((lot, index) => inventoryList.findIndex((item) => item.sku === lot.sku) === index);
+  const [sku, setSku] = useState(products[0]?.sku ?? '');
+  const [location, setLocation] = useState<string>(CENTRAL_DEPOT);
+  const [lotNumber, setLotNumber] = useState('');
+  const [expiryDate, setExpiryDate] = useState('');
+  const [quantity, setQuantity] = useState(0);
+  const product = products.find((item) => item.sku === sku);
 
   return (
-    <AccessibleModal
-      isOpen={isOpen}
+    <StepForm
+      steps={['Stock']}
+      submitLabel="Add stock"
       onClose={onClose}
-      title="Add stock batch or goods receipt"
-      description="Log a new inventory arrival for the North Hub or Central Depot warehouse."
-      size="lg"
-      contentClassName="text-ink"
+      validate={() => {
+        if (!product) return 'Choose a product.';
+        if (!lotNumber.trim() || !expiryDate) return 'Enter the lot number and the expiry date.';
+        if (expiryDate <= todayIso()) return 'This lot has expired. Enter a later expiry date.';
+        return Number.isInteger(quantity) && quantity > 0 ? null : 'Enter a whole quantity above zero.';
+      }}
+      onSubmit={() => onAddStockBatch({ ...product, location, lotNumber: lotNumber.trim().toUpperCase(), serialNumber: '', expiryDate, qty: quantity })}
     >
-      <div className="modal-panel p-6 space-y-6 text-sm font-semibold sm:p-8">
-        {/* Modal Header */}
-        <div className="flex justify-between items-center border-b border-rule pb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-ledger-deep text-paper rounded-sm">
-              <Package className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-semibold uppercase tracking-wider text-ink">
-                Add Stock Batch / Goods Receipt
-              </h3>
-              <p className="text-xs sm:text-sm text-ink-3 font-medium">Log a new inventory arrival for the North Hub or Central Depot warehouse</p>
-            </div>
-          </div>
-          <button onClick={onClose} aria-label="Close add stock batch" title="Close" className="modal-close cursor-pointer">
-            <X className="w-6 h-6" />
-          </button>
+      {() => (
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Product" className="sm:col-span-2">
+            <select className="lh-input" value={sku} onChange={(event) => setSku(event.target.value)}>
+              {products.map((item) => <option key={item.sku} value={item.sku}>{`${item.description} (${item.sku})`}</option>)}
+            </select>
+          </Field>
+          <Field label="Location">
+            <select className="lh-input" value={location} onChange={(event) => setLocation(event.target.value)}>
+              <option>{CENTRAL_DEPOT}</option>
+              <option>{NORTH_HUB}</option>
+            </select>
+          </Field>
+          <Field label={`Quantity in ${String(product?.unit ?? 'units').toLowerCase()}`}>
+            <input type="number" min="1" step="1" className="lh-input" value={quantity || ''} onChange={(event) => setQuantity(Number(event.target.value))} />
+          </Field>
+          <Field label="Lot number">
+            <input className="lh-input" value={lotNumber} onChange={(event) => setLotNumber(event.target.value)} placeholder="LOT-2027-A1" />
+          </Field>
+          <Field label="Expiry date">
+            <input type="date" className="lh-input" value={expiryDate} onChange={(event) => setExpiryDate(event.target.value)} />
+          </Field>
         </div>
-
-        {/* Stock Input Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 text-sm font-semibold">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="addstockmodal-field-1" className="font-bold text-ink-2 block mb-1 text-xs uppercase tracking-wider">SKU / Barcode Code *</label>
-              <input id="addstockmodal-field-1"
-                type="text"
-                placeholder="e.g. ACC-CHEM-204"
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                className="w-full bg-paper-2 border border-rule-strong text-ink font-mono font-semibold rounded-sm px-4 py-3 text-sm sm:text-base focus:outline-none focus:border-ledger-deep"
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor="addstockmodal-field-2" className="font-bold text-ink-2 block mb-1 text-xs uppercase tracking-wider">Warehouse Location *</label>
-              <select id="addstockmodal-field-2"
-                value={location}
-                onChange={(e) => setLocation(e.target.value as any)}
-                className="w-full bg-paper-2 border border-rule-strong text-ink font-semibold rounded-sm px-4 py-3 text-sm sm:text-base focus:outline-none focus:border-ledger-deep cursor-pointer"
-              >
-                <option value="North Hub (PH)">North Hub (PH)</option>
-                <option value="Central Depot (PH)">Central Depot (PH)</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="addstockmodal-field-3" className="font-bold text-ink-2 block mb-1 text-xs uppercase tracking-wider">Item Description *</label>
-            <input id="addstockmodal-field-3"
-              type="text"
-              placeholder="e.g. Clinical Chemistry Metabolic Panel Kit"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-paper-2 border border-rule-strong text-ink font-semibold rounded-sm px-4 py-3 text-sm sm:text-base focus:outline-none focus:border-ledger-deep"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="addstockmodal-field-4" className="font-bold text-ink-2 block mb-1 text-xs uppercase tracking-wider">Lot / Batch Number</label>
-              <input id="addstockmodal-field-4"
-                type="text"
-                placeholder="LOT-2026-E1"
-                value={lotNumber}
-                onChange={(e) => setLotNumber(e.target.value)}
-                className="w-full bg-paper-2 border border-rule-strong text-ink font-mono font-semibold rounded-sm px-4 py-3 text-sm sm:text-base focus:outline-none focus:border-ledger-deep"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="addstockmodal-field-5" className="font-bold text-ink-2 block mb-1 text-xs uppercase tracking-wider">FEFO Expiry Date</label>
-              <input id="addstockmodal-field-5"
-                type="date"
-                value={expiryDate}
-                onChange={(e) => setExpiryDate(e.target.value)}
-                className="w-full bg-paper-2 border border-rule-strong text-ink font-semibold rounded-sm px-4 py-3 text-sm sm:text-base focus:outline-none focus:border-ledger-deep"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="addstockmodal-field-6" className="font-bold text-ink-2 block mb-1 text-xs uppercase tracking-wider">Batch Stock Quantity</label>
-              <input id="addstockmodal-field-6"
-                type="number"
-                min="1"
-                value={onHand}
-                onChange={(e) => setOnHand(Number(e.target.value))}
-                className="w-full bg-paper-2 border border-rule-strong text-ink font-semibold rounded-sm px-4 py-3 text-sm sm:text-base focus:outline-none focus:border-ledger-deep"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="addstockmodal-field-7" className="font-bold text-ink-2 block mb-1 text-xs uppercase tracking-wider">Unit of Measure</label>
-              <input id="addstockmodal-field-7"
-                type="text"
-                placeholder="Kits, Boxes, Bottles"
-                value={unit}
-                onChange={(e) => setUnit(e.target.value)}
-                className="w-full bg-paper-2 border border-rule-strong text-ink font-bold rounded-sm px-4 py-3 text-sm sm:text-base focus:outline-none focus:border-ledger-deep"
-              />
-            </div>
-          </div>
-
-          {/* Action Footer */}
-          <div className="pt-4 flex justify-between items-center border-t border-rule gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-6 py-3 bg-rule hover:bg-rule-strong text-ink font-semibold text-xs sm:text-sm rounded-sm transition cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-6 py-3 bg-ledger-deep hover:bg-ledger text-paper font-semibold text-xs sm:text-sm rounded-sm transition flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{isSubmitting ? 'Adding stock batch…' : 'Add stock batch'}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </AccessibleModal>
+      )}
+    </StepForm>
   );
-};
+}
+
+export const AddStockModal: React.FC<AddStockModalProps> = ({ isOpen, ...props }) => (
+  <DialogFrame isOpen={isOpen} onClose={props.onClose} title="Add stock" intro="Add a lot of a product you already carry. Receive ordered goods on the Receiving screen.">
+    <StockForm {...props} />
+  </DialogFrame>
+);

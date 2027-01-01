@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronRight } from 'lucide-react';
-import { AccessibleModal } from '@/components/common/AccessibleModal';
+import { Check, ChevronRight } from 'lucide-react';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import {
   canAccessView,
   getViewHref,
@@ -134,6 +134,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [busyApprovalId, setBusyApprovalId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<EnrichedApproval | null>(null);
+  const [isRejectOpen, setIsRejectOpen] = useState(false);
   const { isLocked, finishDecision, failDecision } = useDecisionFocus(busyApprovalId !== null);
 
   const enrichedApprovals = useMemo<EnrichedApproval[]>(() => {
@@ -343,6 +344,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   const openReject = (row: EnrichedApproval) => {
     if (busyApprovalId || isLocked()) return;
     setRejectTarget(row);
+    setIsRejectOpen(true);
   };
 
   // Keep every row closed after a decision, so no new button lands under the pointer.
@@ -363,14 +365,14 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
     }
   };
 
-  const handleConfirmReject = async () => {
-    if (!rejectTarget || busyApprovalId) return;
+  const handleConfirmReject = async (): Promise<boolean> => {
+    if (!rejectTarget || busyApprovalId) return false;
     const target = rejectTarget;
     setBusyApprovalId(target.id);
     try {
       const ok = await onRejectItem(target.id, target.nextStage);
-      setRejectTarget(null);
       if (ok) settleDecision(target.id);
+      return ok;
     } finally {
       setBusyApprovalId(null);
     }
@@ -408,12 +410,12 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
         </div>
 
         {(receivableCount > 0 || lowStockCount > 0 || openInvoiceCount > 0 || qboCount > 0) && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink-muted">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink-muted max-md:gap-y-0">
             {receivableCount > 0 && (
               <a
                 href={getViewHref('receiving', pathname)}
                 onClick={(event) => handleFactLinkClick(event, 'receiving')}
-                className="hover:text-brand-blue hover:underline underline-offset-4"
+                className="lh-tap hover:text-brand-blue hover:underline underline-offset-4"
               >
                 <strong className="font-bold text-ink">{receivableCount}</strong>{' '}
                 {receivableCount === 1 ? 'delivery' : 'deliveries'} to receive
@@ -423,7 +425,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               <a
                 href={getViewHref('inventory', pathname)}
                 onClick={(event) => handleFactLinkClick(event, 'inventory')}
-                className="hover:text-brand-blue hover:underline underline-offset-4"
+                className="lh-tap hover:text-brand-blue hover:underline underline-offset-4"
               >
                 <strong className="font-bold text-ink">{lowStockCount}</strong>{' '}
                 {lowStockCount === 1 ? 'item' : 'items'} low on stock
@@ -433,7 +435,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               <a
                 href={getViewHref('soa', pathname)}
                 onClick={(event) => handleFactLinkClick(event, 'soa')}
-                className="hover:text-brand-blue hover:underline underline-offset-4"
+                className="lh-tap hover:text-brand-blue hover:underline underline-offset-4"
               >
                 <strong className="font-bold text-ink">{openInvoiceCount}</strong>{' '}
                 open {openInvoiceCount === 1 ? 'invoice' : 'invoices'}
@@ -443,7 +445,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               <button
                 type="button"
                 onClick={onOpenQBOQueue}
-                className="min-h-0 bg-transparent p-0 text-sm text-ink-muted hover:text-brand-blue hover:underline underline-offset-4"
+                className="lh-tap min-h-0 bg-transparent p-0 text-sm text-ink-muted hover:text-brand-blue hover:underline underline-offset-4"
               >
                 <strong className="font-bold text-ink">{qboCount}</strong> for QuickBooks
               </button>
@@ -461,7 +463,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               <thead>
                 <tr>
                   <th scope="col">Document</th>
-                  <th scope="col">Supplier or payee</th>
+                  <th scope="col">Vendor or payee</th>
                   <th scope="col" className="text-right">Amount</th>
                   <th scope="col" className="hidden min-[1440px]:table-cell">Prepared</th>
                   <th scope="col">Reviewed</th>
@@ -491,11 +493,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                             onClick={() => setExpandedId(isExpanded ? '__none__' : row.id)}
                             className="inline-flex min-h-[36px] items-center gap-1.5 bg-transparent p-0 text-left font-semibold text-brand-blue hover:underline underline-offset-4"
                           >
-                            {isExpanded ? (
-                              <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            ) : (
-                              <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            )}
+                            <ChevronRight className="lh-disclosure h-4 w-4 shrink-0" data-open={isExpanded} aria-hidden="true" />
                             <span>{row.qrn}</span>
                           </button>
                         </td>
@@ -518,7 +516,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                         <tr id={detailId} className="lh-row-detail">
                           <td colSpan={8}>
                             <div
-                              className="lh-detail"
+                              className="lh-detail" data-moved={expandedId !== null}
                               style={{ '--detail-columns': '1.25fr 1fr 1fr auto' } as React.CSSProperties}
                             >
                               <div>
@@ -661,7 +659,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               <thead>
                 <tr>
                   <th scope="col">Document</th>
-                  <th scope="col">Supplier or client</th>
+                  <th scope="col">Vendor or client</th>
                   <th scope="col">Item</th>
                   <th scope="col" className="text-right">Amount</th>
                   <th scope="col">Next step</th>
@@ -680,7 +678,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                       </a>
                     </td>
                     <td>{row.counterparty}</td>
-                    <td className="min-[1440px]:max-w-[300px] min-[1440px]:truncate">{row.item}</td>
+                    <td>{row.item}</td>
                     <td className="whitespace-nowrap text-right font-semibold tabular-nums">
                       {formatPeso(row.amount)}
                     </td>
@@ -736,7 +734,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               <thead>
                 <tr>
                   <th scope="col">Document</th>
-                  <th scope="col">Supplier or client</th>
+                  <th scope="col">Vendor or client</th>
                   <th scope="col">Item</th>
                   <th scope="col" className="text-right">Amount</th>
                   <th scope="col">Next step</th>
@@ -756,7 +754,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                       </a>
                     </td>
                     <td>{row.counterparty}</td>
-                    <td className="min-[1440px]:max-w-[300px] min-[1440px]:truncate">{row.item}</td>
+                    <td>{row.item}</td>
                     <td className="whitespace-nowrap text-right font-semibold tabular-nums">
                       {formatPeso(row.amount)}
                     </td>
@@ -770,11 +768,11 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
           <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:hidden">
             {inProgressWithOthers.map((row) => (
               <article key={row.key} className="border border-brand-navy bg-canvas">
-                <div className="flex items-center justify-between bg-brand-navy px-3.5 py-2 text-[15px] font-semibold text-white">
+                <div className="flex min-h-[44px] items-center justify-between bg-brand-navy px-3.5 text-[15px] font-semibold text-white">
                   <a
                     href={getViewHref(row.targetView, pathname)}
                     onClick={(event) => handleFactLinkClick(event, row.targetView)}
-                    className="text-white underline-offset-4 hover:underline"
+                    className="lh-tap text-white underline-offset-4 hover:underline"
                   >
                     {row.docNumber}
                   </a>
@@ -796,52 +794,14 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
         </section>
       )}
 
-      {/* Reject confirmation modal */}
-      <AccessibleModal
-        isOpen={Boolean(rejectTarget)}
-        onClose={() => {
-          if (!busyApprovalId) setRejectTarget(null);
-        }}
-        title={rejectTarget ? `Reject ${rejectTarget.qrn}?` : 'Reject document'}
-        description={
-          rejectTarget
-            ? `Reject ${rejectTarget.qrn}? This ends its approval. You cannot undo it here.`
-            : undefined
-        }
-        size="sm"
-        dialogRole="alertdialog"
-      >
-        {rejectTarget && (
-          <div className="modal-panel">
-            <div className="modal-header">
-              <h2>Reject {rejectTarget.qrn}?</h2>
-            </div>
-            <div className="modal-body">
-              <p className="text-sm text-ink">
-                Reject {rejectTarget.qrn}? This ends its approval. You cannot undo it here.
-              </p>
-            </div>
-            <div className="modal-footer">
-              <button
-                type="button"
-                disabled={busyApprovalId === rejectTarget.id}
-                onClick={() => setRejectTarget(null)}
-                className="lh-btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={busyApprovalId === rejectTarget.id}
-                onClick={() => void handleConfirmReject()}
-                className="lh-btn-danger"
-              >
-                {busyApprovalId === rejectTarget.id ? 'Rejecting…' : 'Reject'}
-              </button>
-            </div>
-          </div>
-        )}
-      </AccessibleModal>
+      <ConfirmDialog
+        isOpen={isRejectOpen}
+        onClose={() => setIsRejectOpen(false)}
+        title={`Reject ${rejectTarget?.qrn ?? 'this document'}?`}
+        intro="This ends the approval. You cannot undo it here."
+        confirmLabel="Reject"
+        onConfirm={handleConfirmReject}
+      />
     </div>
   );
 };

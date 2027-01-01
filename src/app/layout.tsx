@@ -15,7 +15,7 @@ const archivo = localFont({
 export const metadata: Metadata = {
   // The title depends on the open screen, so `page.tsx` renders it.
   description:
-    'Control-first operations, inventory, purchasing, and finance workspace for AccuStandard Medical and Diagnostic Supplies Corporation.',
+    'Quotations, stock, purchasing, and payments for AccuStandard Medical and Diagnostic Supplies Corporation.',
   applicationName: 'AccuStandard ERP',
 };
 

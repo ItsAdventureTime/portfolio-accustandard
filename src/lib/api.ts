@@ -104,6 +104,12 @@ export async function createQuotation(quotationData: any) {
   }, { strict: true });
 }
 
+export async function submitQuotation(id: string) {
+  return fetchApi<any>(`/quotations/${encodeURIComponent(id)}/submit`, {
+    method: 'POST',
+  }, { strict: true });
+}
+
 export async function acceptQuotation(id: string, acceptanceData: any) {
   return fetchApi<any>(`/quotations/${encodeURIComponent(id)}/accept`, {
     method: 'POST',

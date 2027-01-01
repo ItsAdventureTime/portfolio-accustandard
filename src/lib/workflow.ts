@@ -55,6 +55,11 @@ const UTC_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
+const LOCAL_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+/** Midnight UTC is how the server sends a date without a time, so it stays that day everywhere. */
+const formatDay = (date: Date) => (date.getTime() % 86_400_000 === 0 ? UTC_DATE_FORMATTER : LOCAL_DATE_FORMATTER).format(date);
+
 export function toSentenceCase(value: unknown): string {
   const raw = String(value ?? '').trim();
   if (!raw) return 'Unknown';
@@ -66,7 +71,7 @@ export function formatDate(value: unknown): string {
   if (value === null || value === undefined) return 'Not recorded';
   if (value instanceof Date) {
     if (Number.isNaN(value.getTime()) || value.getUTCFullYear() < 1900) return 'Not recorded';
-    return UTC_DATE_FORMATTER.format(value);
+    return formatDay(value);
   }
   const raw = String(value).trim();
   if (!raw) return 'Not recorded';
@@ -84,7 +89,7 @@ export function formatDate(value: unknown): string {
   if (Number.isNaN(parsed.getTime()) || parsed.getUTCFullYear() < 1900) {
     return 'Not recorded';
   }
-  return UTC_DATE_FORMATTER.format(parsed);
+  return formatDay(parsed);
 }
 
 export function parseDateTimestamp(value: unknown): number {
@@ -236,8 +241,10 @@ export function describeQuotationWorkflow(
     case 'PENDING_CLIENT_SIGNATURE':
     case 'CLIENT_APPROVAL_PENDING':
       return { label: 'Waiting on client', nextStep: 'Client acceptance', withRole: maker, tone: 'waiting' };
+    case 'PENDING_APPROVAL':
+      return { label: 'Needs approval', nextStep: 'Approval', withRole: null, tone: 'waiting' };
     case 'DRAFT':
-      return { label: 'Draft', nextStep: 'Finish quotation', withRole: maker, tone: 'waiting' };
+      return { label: 'Draft', nextStep: 'Submit for approval', withRole: maker, tone: 'waiting' };
     case 'CLIENT_APPROVED':
     case 'ACCEPTED':
       return { label: 'Accepted', nextStep: 'None', withRole: null, tone: 'done' };
@@ -311,4 +318,103 @@ export function getApproveActionLabel(docType?: string): string {
   if (docType === 'Request for Payment') return 'Approve request';
   if (docType === 'Sales Quotation') return 'Approve quotation';
   return 'Approve';
+}
+
+export function toneClass(tone: WorkflowTone): string {
+  if (tone === 'waiting') return 'text-waiting';
+  if (tone === 'done') return 'text-done';
+  if (tone === 'problem') return 'text-problem';
+  return 'text-ink-muted';
+}
+
+/** Today as YYYY-MM-DD in the person's own time zone. */
+export function todayIso(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
+const DAY_MS = 86_400_000;
+
+/** Whole days from today to a date. Negative when the date has passed. */
+export function daysUntil(value: unknown): number | null {
+  const timestamp = parseDateTimestamp(value);
+  if (!timestamp) return null;
+  return Math.floor(timestamp / DAY_MS) - Math.floor(Date.parse(todayIso()) / DAY_MS);
+}
+
+/** The next free document number, for example PO-2027-0001. */
+export function nextDocumentNumber(prefix: string, existing: readonly unknown[]): string {
+  const start = `${prefix}-${todayIso().slice(0, 4)}-`;
+  const highest = existing.reduce<number>((max, value) => {
+    const text = String(value ?? '');
+    const number = text.startsWith(start) ? Number(text.slice(start.length)) : 0;
+    return Number.isFinite(number) ? Math.max(max, number) : max;
+  }, 0);
+  return `${start}${String(highest + 1).padStart(4, '0')}`;
+}
+
+const DATE_TIME_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+/** A date and time in the person's own time zone. Text without a date is shown as it is. */
+export function formatDateTime(value: unknown): string {
+  const timestamp = parseDateTimestamp(value);
+  return timestamp ? DATE_TIME_FORMATTER.format(timestamp) : String(value ?? '') || 'Not recorded';
+}
+
+export interface StatementRow {
+  id: string;
+  soaNumber: string;
+  clientName: string;
+  terms: string;
+  salesperson: string;
+  preparedBy: string;
+  salesInvoiceNo: string;
+  drNo: string;
+  siDate: string;
+  dueDate: string;
+  ageDays: number;
+  invoiceAmount: number;
+  amountPaid: number;
+  invoiceBalance: number;
+  runningBalance: number;
+}
+
+const isoDay = (value: unknown) => String(value ?? '').slice(0, 10);
+
+/** Sorts invoices by date, ages them to today, and adds a running balance for each client. */
+export function buildStatementRows(rows: readonly any[]): StatementRow[] {
+  const balances = new Map<string, number>();
+  return [...rows]
+    .sort((a, b) => parseDateTimestamp(a.siDate) - parseDateTimestamp(b.siDate) || String(a.salesInvoiceNo).localeCompare(String(b.salesInvoiceNo)))
+    .map((row) => {
+      const invoiceAmount = Number(row.invoiceAmount) || 0;
+      const amountPaid = Number(row.amountPaid) || 0;
+      const invoiceBalance = Math.max(0, Math.round((invoiceAmount - amountPaid) * 100) / 100);
+      const soaNumber = String(row.soaNumber ?? '');
+      const runningBalance = (balances.get(soaNumber) ?? 0) + invoiceBalance;
+      balances.set(soaNumber, runningBalance);
+      return {
+        id: String(row.id),
+        soaNumber,
+        clientName: String(row.clientName ?? '') || 'Client not recorded',
+        terms: String(row.terms ?? ''),
+        salesperson: String(row.salesperson ?? ''),
+        preparedBy: String(row.preparedBy ?? ''),
+        salesInvoiceNo: String(row.salesInvoiceNo ?? ''),
+        drNo: String(row.drNo ?? ''),
+        siDate: isoDay(row.siDate),
+        dueDate: isoDay(row.dueDate),
+        ageDays: Math.max(0, -(daysUntil(isoDay(row.siDate)) ?? 0)),
+        invoiceAmount,
+        amountPaid,
+        invoiceBalance,
+        runningBalance,
+      };
+    });
 }

@@ -75,24 +75,17 @@ export function exportToExcel(filename: string, sheetName: string, rows: object[
   }
 }
 
-// 3. Document Print Trigger isolating target element via clean DOM print execution
+/** Prints one document. A copy sits directly in the body, so a long document can use several pages. */
 export function printDocumentElement(elementId: string) {
   const element = document.getElementById(elementId);
-  if (!element) {
-    window.print();
-    return;
-  }
-
-  // Clear previous print targets
-  document.querySelectorAll('.active-print-target').forEach((el) => {
-    el.classList.remove('active-print-target');
-  });
-
-  // Attach print target class directly to DOM node
-  element.classList.add('active-print-target');
-
-  // Trigger browser native print dialog on primary document (retains all app CSS)
-  setTimeout(() => {
-    window.print();
-  }, 100);
+  if (!element) return;
+  const copy = element.cloneNode(true) as HTMLElement;
+  copy.removeAttribute('id');
+  const root = document.createElement('div');
+  root.className = 'lh-print-root';
+  root.setAttribute('aria-hidden', 'true');
+  root.append(copy);
+  document.body.append(root);
+  window.addEventListener('afterprint', () => root.remove(), { once: true });
+  window.print();
 }
