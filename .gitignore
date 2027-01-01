@@ -1,0 +1,166 @@
+# ==========================================
+# 1. CRITICAL SECRETS, CREDENTIALS & KEYS
+# ==========================================
+.env
+.env.*
+.env*.local
+!.env.example
+!.env.template
+
+secrets/
+/secrets/
+**/secrets/
+**/secrets.*
+*secret*.txt
+*password*.txt
+*token*.txt
+credentials.json
+*service-account*.json
+.aws/
+.azure/
+.gcp/
+.netrc
+.npmrc
+*.pem
+*.key
+*.crt
+*.cert
+*.p12
+*.pfx
+*.jks
+*.kdbx
+*.kubeconfig
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+
+# ==========================================
+# 2. DATABASE DUMPS, LOCAL DATA & ARCHIVES
+# ==========================================
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+*.backup
+pgdata/
+postgres-data/
+db-data/
+/release/
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+
+# ==========================================
+# 3. DOCKER & COMPOSE OVERRIDES
+# ==========================================
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+.docker/
+
+# ==========================================
+# 4. NEXT.JS / NODE.JS
+# ==========================================
+/node_modules
+/.pnp
+.pnp.js
+/coverage
+/.next/
+/out/
+/build
+.turbo/
+.vercel/
+.npm/
+.eslintcache
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# ==========================================
+# 5. GOLANG BUILD & PROFILE ARTIFACTS
+# ==========================================
+backend/accustandard-app
+backend/server
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.prof
+*.coverprofile
+go.work
+go.work.sum
+
+# ==========================================
+# 6. macOS, WINDOWS & IDE METADATA
+# ==========================================
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+
+# ==========================================
+# 7. LOCAL AGENT SCAFFOLDING & QUARANTINE
+# ==========================================
+/.agents/
+/.impeccable/
+/.serena/
+/docs/agent/
+/GATES.md
+/skills-lock.json
+/not-needed-2027/
+/not-needed-anymore-swear/
+/to-review-and-delete/
+
+# Retired legacy and confidential filenames (prevent accidental re-commit)
+/AccuStandard_Developer_Correction_and_Acceptance_Test_Handoff.md
+/AccuStandard_Developer_Handoff_UPDATED.md
+/accustandard-erp-lite-blueprint.md
+/accustandard-webapp-spec.md
+/ANTIGRAVITY_CURRENT_DESIGN.md
+/ANTIGRAVITY_DESIGN_PLAN.md
+/PHASE_3_REVIEW.md
+/PLAN.md
+/implementation_plan.md
+/GO_MIGRATION_PLAN.md
+/BACKBLAZE_S3_WORKFLOW.md
+/MACOS_DOCKER_CLOUDFLARE_TUNNEL.md
+/docker/
+/deploy/install-quadlets.sh
+/deploy/quadlets/
+/Containerfile
+/Dockerfile
+/compose.yml
+/compose.production.yml
+/server.js
+/capacitor.config.ts
+/backend/main.go
+/backend/Dockerfile
+/backend/.dockerignore
+/src/components/layout/Sidebar.tsx
+/scripts/deploy-demo.sh
+/scripts/vps-deploy-accustandard.sh
+/scripts/vps-migrate-to-go.sh
+photo_2026-*.jpg
+REVISED ROI*.xlsx
+RFQ Form.pdf

@@ -1,0 +1,129 @@
+# Technical Architecture and Internal Controls
+
+This document describes the technical design, data flow, runtime boundary, and control rules for the **AccuStandard Medical ERP & Supply Chain Dashboard** portfolio demo.
+
+## System overview
+
+The browser loads a static Next.js 16.3 App Router export from the same origin that serves the API. The Go server in `backend/cmd/server` owns both the static files and `/api/v1/*`, and PostgreSQL 18 stores all runtime data. The UI hydrates lists from the API and keeps deterministic seed data only as an offline rendering fallback.
+
+```text
+Browser (https://accustandard.delegateops.business)
+   |
+   v
+Existing Cloudflare Tunnel -> accustandard-portfolio_app :8080
+   |                              |
+   |                              +-- static export from /app/public
+   |                              +-- /healthz
+   |                              +-- /api/v1/* (chi/v5 + GORM)
+   |                                    |
+   |                                    v PostgreSQL :5432
+   |                              accustandard-portfolio_db (postgres:18-alpine)
+   |                              internal accustandard-internal
+```
+
+### Frontend shell
+
+The app is one client-side workspace in `src/app/page.tsx` with seven permission-filtered modules: Executive Overview, Inventory, Sales (RFQ, quotations, ROI), SOA, Purchasing (POs, receiving, vendor invoices, three-way match), RFP, and User & Audit Logs. Shared components and utilities include:
+
+- `src/lib/api.ts`: typed fetch wrapper for every Go endpoint, which adds the active demo role as `X-Demo-Role`.
+- `src/lib/permissions.ts`: shared role model for allowed tabs, operation helpers, approval queues, reviewable POs, and role-scoped counts.
+- `src/lib/useDemoStore.ts`: default seed data and the offline fallback used when the API is unavailable.
+- `src/components/common/AccessibleModal.tsx`: Radix Dialog shell for centered dialogs, mobile sheets, and full-screen document previews.
+- `src/components/common/NotificationCenter.tsx`: Radix Toast queue with explicit severity.
+- `src/components/modals/DocumentPrintModal.tsx`: A4 print preview shell for quotation and statement of account templates rendered by `QuotationGenerator.tsx` and `StatementOfAccount.tsx`.
+- `src/components/brand/AccustandardLogo.tsx`: inline vector brand mark with no raster dependency.
+
+### Backend server
+
+`backend/cmd/server/main.go` builds a `chi/v5` router and applies:
+
+- Explicit HTTP timeouts (`ReadHeaderTimeout: 5s`, `ReadTimeout: 15s`, `WriteTimeout: 30s`, `IdleTimeout: 60s`, `MaxHeaderBytes: 1 << 20`) and graceful shutdown on `SIGINT` or `SIGTERM`.
+- Baseline security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`).
+- `Cache-Control: no-store` on `/api/*`, including JSON 404 responses for unmatched API paths.
+- `Cache-Control: public, max-age=31536000, immutable` on `/_next/static/*`, and `no-cache` on HTML documents.
+- Static resolution through `os.DirFS` and `http.FileServerFS` with directory index lookup that does not rewrite requests to `/index.html` and trigger redirect loops. `os.DirFS` keeps backend tests fast and independent of `npm run build`.
+
+### Database and startup order
+
+`backend/internal/db/db.go` connects with GORM and runs startup steps in a fixed order:
+
+1. PostgreSQL 18 becomes healthy (`pg_isready` healthcheck in Compose).
+2. Schema scripts run in transactions: `003_cleanup_legacy_schema.sql`, `004_reconcile_runtime_columns.sql`, `005_inc02_schema.sql`.
+3. GORM `AutoMigrate` applies the runtime models listed in `runtimeModels()`.
+4. Idempotent seed scripts run in a transaction: `002_seed_data.sql`, then `006_inc02_seed_data.sql`.
+
+`003` removes only obsolete prototype tables and preserves current runtime tables. `004` copies legacy `d_csstatus`, `dcs_status`, and `s_idate` values into `board_status` and `si_date` before dropping the old columns. See [`backend/migrations/README.md`](backend/migrations/README.md) for table and seed rules.
+
+## API and role boundary
+
+The Go API provides the full demo workflow surface:
+
+- Service: `GET /api/v1/health`, `GET /api/v1/readiness`, and `GET /healthz`.
+- Inventory: `GET /api/v1/inventory`, `POST /api/v1/inventory/receive`, `POST /api/v1/inventory/stock`, `GET /api/v1/replenishment`.
+- RFQs: `GET` and `POST /api/v1/rfqs`.
+- Approvals: `GET /api/v1/approvals`, `POST /api/v1/approvals/{id}/approve`, `POST /api/v1/approvals/{id}/reject`.
+- Quotations: `GET` and `POST /api/v1/quotations`, `POST /api/v1/quotations/{id}/accept`.
+- ROI: `GET /api/v1/roi`, `POST /api/v1/roi`, `POST /api/v1/roi/calculate`.
+- Vendor invoices: `GET` and `POST /api/v1/vendor-invoices`, `POST /api/v1/vendor-invoices/{id}/match`.
+- Statements of account: `GET /api/v1/soa`, `POST /api/v1/soa/allocate-collection`, `POST /api/v1/soa/rows`, `PUT /api/v1/soa/rows/{id}`, `DELETE /api/v1/soa/rows/{id}`.
+- Purchase orders: `GET` and `POST /api/v1/purchase-orders`.
+- RFPs: `GET` and `POST /api/v1/rfps`, `POST /api/v1/rfps/{id}/release`.
+- QBO queue: `GET /api/v1/qbo-queue`, `POST /api/v1/qbo-queue/{id}/sync`.
+- Audit and demo: `GET /api/v1/audit-logs`, `POST /api/v1/demo/reset`.
+
+Protected routes require `APP_ENV=demo` and a valid `X-Demo-Role` header from the seven allowed roles. Outside demo mode they return `503` and fail closed. Approval handlers read the simulated actor from request context instead of a caller-supplied JSON role. The route layer also checks allowed roles per operation, such as `Admin` for demo reset, `Warehouse`/`Admin`/`General Manager` for stock entry, and `Bookkeeper`/`Admin`/`General Manager` for vendor invoice and SOA mutations. CORS allows `https://accustandard.delegateops.business` and does not share credentials. This header is a demo boundary, not authentication.
+
+## COSO internal control architecture
+
+### Segregation of duties
+
+Every transaction uses its configured maker-checker-approver flow:
+
+- Purchase orders route Purchasing and Accounting, then General Manager, with conditional Board Chairman approval based on `BOARD_PO_THRESHOLD`.
+- RFPs route maker to General Manager, with conditional Board Chairman approval based on `BOARD_RFP_THRESHOLD`.
+- Sales quotations route Sales Officer to Marketing Reviewer to General Manager. The Board stage does not apply to quotations.
+
+A maker cannot approve their own document. Approval handlers reject self-approval and unauthorized role transitions.
+
+### Purchasing three-way match
+
+Receiving compares the approved purchase order quantity with the goods receipt and the vendor invoice:
+
+- `POST /api/v1/inventory/receive` locks the PO row, validates status, and rejects non-positive or over-receipt quantities.
+- A fully received PO remains `AWAITING_VENDOR_INVOICE` until a vendor invoice is matched.
+- `POST /api/v1/vendor-invoices/{id}/match` compares the invoice against the PO and received quantities with a one-cent tolerance before marking the invoice `VERIFIED_3WAY`.
+- Class 3 supplier POs require a linked customer PO. Open-PO shortage requests can order only the uncovered quantity when a shortage exception reason is supplied.
+
+### Quotations and client acceptance
+
+Quotations are stored with line items and status. Client acceptance requires a signer and signed attachment name, sets `CLIENT_APPROVED`, records the approval date and client PO reference, and enables fulfillment. A quotation cannot be accepted twice or from a status outside the awaiting-client stages.
+
+### ROI and statements of account
+
+ROI calculations are versioned per RFQ. Statement of account rows are added, updated, and deleted through the API with totals recalculated inside the transaction. Collection allocation validates that allocated amounts do not exceed the check amount.
+
+### QBO handoff and audit
+
+Users never post directly to accounting ledgers. Validated transactions enter the QBO export queue and sync actions update queue status as a demo stub; there is no live QuickBooks Online connection. Server-backed mutations write audit entries through `writeAuditEntry`.
+
+## Visual system
+
+The interface uses "The Bound Audit Working Paper" system documented in [`DESIGN.md`](DESIGN.md). Key points:
+
+- Tailwind CSS v4 CSS-first tokens in `src/app/globals.css`: warm paper (`#fbfbf7`, `#f4f3ed`, `#eae8df`), charcoal ink, binder board (`#3f4b49`), ledger green (`#2f6b57`, `#1f4d3f`), and oxblood (`#8a3a35`, `#6e2c28`).
+- Local Geist and Geist Mono variable fonts loaded through `next/font/local` from `src/app/fonts/`, with SIL OFL 1.1 licenses and provenance records.
+- Flat ruled surfaces, 3px maximum corners, no shadows or gradients, and 44px minimum targets.
+- Status ticks (`✓`, `○`, `✕`) paired with text labels so state never relies on color alone.
+- A sticky binder-board header with index tabs, desktop operations menu, mobile drawer, and bottom navigation.
+- Shared `AccessibleModal` shell, Radix Toast notifications, and `AnimeReveal` opacity and transform entrance animation with a reduced-motion guard.
+
+## Deployment runtime boundary
+
+The demo runs as two containers through OrbStack Compose (`name: accustandard-portfolio`):
+
+- `accustandard-portfolio_db`: `docker.io/library/postgres:18-alpine`, named volume `postgres_data` at `/var/lib/postgresql`, only on the internal `accustandard-internal`.
+- `accustandard-portfolio_app`: locally built `accustandard-portfolio-app:latest` (`pull_policy: never`), internal port `8080`, no published host ports, joined to `accustandard-internal` and external `cloudflared-network` with alias `accustandard-portfolio-app`, plus OrbStack local HTTPS labels (`dev.orbstack.http-port=8080`, `dev.orbstack.domains=accustandard-portfolio-app.orb.local`).
+
+`scripts/launch-orbstack-demo.sh` handles OrbStack startup, the external tunnel network, the file secret at `~/docker/portfolio/accustandard/secrets/postgres_password.txt` (mode `700` directory and `600` file), image build or archive load, and Compose startup with probes. See [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) for operator steps and Cloudflare Tunnel routing.
+
+Production identity, sessions, and server-enforced authorization remain outside this demo's claim. See [`SECURITY.md`](SECURITY.md) and [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).

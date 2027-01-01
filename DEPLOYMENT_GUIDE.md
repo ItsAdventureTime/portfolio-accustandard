@@ -1,0 +1,238 @@
+# AccuStandard Portfolio Demo Deployment Guide
+
+This guide explains how to build, start, verify, and troubleshoot the two-container portfolio demo on macOS OrbStack behind an existing Cloudflare Tunnel (`https://accustandard.delegateops.business`).
+
+OrbStack registers itself as the default Docker context on macOS, so plain `docker` and `docker compose` commands work directly without `--context` flags. The stack uses synthetic seed data, keeps the database password in a local secret file outside Git, publishes no host ports, and runs a single unified Go binary with no Nginx, Caddy, or extra web server container.
+
+## URLs at a glance
+
+Use the right address for the environment you are testing from:
+
+| Where you are | URL to use | Why |
+| :--- | :--- | :--- |
+| Public internet (browser or `curl`) | `https://accustandard.delegateops.business` | Routed through Cloudflare Edge and your existing tunnel |
+| Your Mac browser (local OrbStack) | `https://accustandard-portfolio-app.orb.local` or `https://app.accustandard-portfolio.orb.local` | OrbStack's built-in local HTTPS domain (configured via `dev.orbstack.http-port=8080` and `dev.orbstack.domains`) |
+| Cloudflare Zero Trust Tunnel config | `http://accustandard-portfolio-app:8080` | Docker-internal hostname on `cloudflared-network`; only containers on that network can resolve it, and port `80` is not open |
+
+## Architecture and network flow
+
+```text
+Internet
+   │
+   ▼ HTTPS
+Cloudflare Edge (accustandard.delegateops.business)
+   │
+   ▼ Cloudflare Tunnel
+Existing cloudflared container (cloudflared-network)
+   │
+   ▼ HTTP :8080 (alias: accustandard-portfolio-app)
+accustandard-portfolio_app (Go static + API server on alpine:latest)
+   │  [Networks: cloudflared-network + accustandard-internal]
+   │
+   ▼ PostgreSQL :5432 (Network: accustandard-internal)
+accustandard-portfolio_db (postgres:18-alpine)
+   │  [Network: accustandard-internal (internal: true)]
+   ▼
+Named volume: postgres_data (/var/lib/postgresql)
+```
+
+### Runtime boundaries
+
+- **Two containers only:** `accustandard-portfolio_app` serves the exported Next.js site at `/`, `/api/v1/*`, and `/healthz` on port `8080`. No Nginx, Caddy, Apache, or Node server container sits in front of it.
+- **Alpine images across every stage:** `deploy/demo/Dockerfile` builds the frontend on `docker.io/library/node:lts-alpine`, compiles the static Go binary on `docker.io/library/golang:alpine`, and runs on `docker.io/library/alpine:latest`. The database uses `docker.io/library/postgres:18-alpine`.
+- **Network isolation:** Only `app` joins `cloudflared-network` (alias `accustandard-portfolio-app`). `db` attaches only to `accustandard-internal` (`internal: true`). Neither container publishes host ports.
+- **Local-only app image (`pull_policy: never`):** `accustandard-portfolio-app:latest` is built locally from `deploy/demo/Dockerfile` and is not pushed to Docker Hub. Setting `pull_policy: never` on `app` lets `docker compose pull` skip the app image while still updating `postgres:18-alpine`.
+- **File secret, zero `.env` files:** PostgreSQL and the Go entrypoint both read `/run/secrets/postgres_password`, mounted from `./secrets/postgres_password.txt` (relative to `compose.yaml`) with mode `700` on the directory and `600` on the file.
+
+## Compose configuration reference
+
+File location in the repository: [`deploy/demo/compose.yaml`](deploy/demo/compose.yaml).
+
+| Container | Variable | Value | Purpose |
+| :--- | :--- | :--- | :--- |
+| `db` | `POSTGRES_DB` | `accustandard_demo` | Database name |
+| `db` | `POSTGRES_USER` | `accustandard_demo` | Database user |
+| `db` | `POSTGRES_PASSWORD_FILE` | `/run/secrets/postgres_password` | Reads password from the mounted secret |
+| `app` | `APP_ENV` | `demo` | Enables `X-Demo-Role` evaluation |
+| `app` | `ACCUSTANDARD_BASE_PATH` | `""` | Serves the app at `/` |
+| `app` | `STATIC_DIR` | `/app/public` | Path to exported Next.js files |
+| `app` | `CORS_ALLOWED_ORIGINS` | `https://accustandard.delegateops.business` | Allowed browser origin |
+| `app` | `DATABASE_HOST` | `db` | Database hostname on `accustandard-internal` |
+| `app` | `DATABASE_NAME` | `accustandard_demo` | Target database |
+| `app` | `DATABASE_USER` | `accustandard_demo` | Database user |
+| `app` | `DATABASE_PASSWORD_FILE` | `/run/secrets/postgres_password` | Entrypoint builds `DATABASE_URL` from this file |
+
+The `postgres_data` volume mounts at `/var/lib/postgresql`, which matches the PostgreSQL 18+ official Docker image data layout (`/var/lib/postgresql/18/docker`).
+
+## Option A: Manual step-by-step launch
+
+Run these steps in order from the repository root.
+
+### 1. Ensure the external tunnel network exists
+
+```bash
+docker network inspect cloudflared-network >/dev/null 2>&1 || docker network create cloudflared-network
+```
+
+### 2. Create the PostgreSQL secret file (first run only)
+
+Skip this step if `deploy/demo/secrets/postgres_password.txt` already exists and matches your existing `postgres_data` volume.
+
+```bash
+mkdir -p deploy/demo/secrets
+chmod 700 deploy/demo/secrets
+openssl rand -hex 32 | tr -d '\n' > deploy/demo/secrets/postgres_password.txt
+chmod 600 deploy/demo/secrets/postgres_password.txt
+```
+
+### 3. Build the local app image (first run and after any code change)
+
+```bash
+docker build --pull --provenance=false \
+  -t accustandard-portfolio-app:latest \
+  -f deploy/demo/Dockerfile .
+```
+
+### 4. Start or recreate the stack
+
+```bash
+cd deploy/demo
+docker compose pull && docker compose up -d --force-recreate
+```
+
+`docker compose pull` skips `accustandard-portfolio-app:latest` (`pull_policy: never`) and pulls `docker.io/library/postgres:18-alpine`. Both containers start with healthchecks and no published host ports.
+
+## Option B: One-shot launcher script
+
+From the repository root:
+
+```bash
+scripts/launch-orbstack-demo.sh
+```
+
+The script starts OrbStack if stopped, creates `cloudflared-network` if missing, removes retired containers if present, creates or keeps `~/docker/portfolio/accustandard/secrets/postgres_password.txt` (`700`/`600`), copies `deploy/demo/compose.yaml` to `~/docker/portfolio/accustandard/compose.yaml`, pulls PostgreSQL 18, builds `accustandard-portfolio-app:latest`, runs `docker compose up -d --wait --wait-timeout 90 --pull never --remove-orphans`, and checks `/healthz` and `/api/v1/readiness`.
+
+Optional flags:
+
+```bash
+# Erase and recreate the disposable demo database volume before starting
+scripts/launch-orbstack-demo.sh --reset-db
+
+# Load a pre-built Docker image archive instead of building from source
+scripts/launch-orbstack-demo.sh --from-tar /path/to/accustandard-portfolio-app.tar
+```
+
+Use `--reset-db` only when you intend to wipe the demo database volume.
+
+## Cloudflare Tunnel setup
+
+In Cloudflare Zero Trust (**Networks > Tunnels > [Your Tunnel] > Public Hostnames**), configure:
+
+- **Public Hostname:** `accustandard.delegateops.business`
+- **Service Type:** `HTTP`
+- **URL:** `accustandard-portfolio-app:8080`
+
+For a local tunnel configuration file:
+
+```yaml
+ingress:
+  - hostname: accustandard.delegateops.business
+    service: http://accustandard-portfolio-app:8080
+  - service: http_status:404
+```
+
+Confirm your `cloudflared` container is attached to `cloudflared-network`, and confirm DNS for `accustandard.delegateops.business` has a proxied CNAME pointing to `<tunnel-uuid>.cfargotunnel.com`.
+
+The Go server sets `Cache-Control: no-store` on `/api/*`, `public, max-age=31536000, immutable` on `/_next/static/*`, and `no-cache` on HTML documents. If your Cloudflare zone uses a "Cache Everything" rule, add a bypass for `/api/*`:
+
+- **Rule Name:** `Bypass Cache for AccuStandard API`
+- **Expression:** `(http.host eq "accustandard.delegateops.business" and starts_with(http.request.uri.path, "/api/"))`
+- **Cache Eligibility:** `Bypass cache`
+
+## Verification
+
+### Deployment contract check
+
+Run from the repository root:
+
+```bash
+bash scripts/check-demo-deployment-contract.sh
+```
+
+Expected output: `Demo deployment contract: pass`. The script validates the exact service set `{"db", "app"}`, container names, images, `/var/lib/postgresql` mount path, `accustandard-internal` and `cloudflared-network` membership, the sole `accustandard-portfolio-app` alias, and the file-based `postgres_password` secret while rejecting `ports`, `build`, and `env_file`.
+
+### Local container and OrbStack probes
+
+Open either URL in your Mac browser:
+
+- `https://accustandard-portfolio-app.orb.local`
+- `https://app.accustandard-portfolio.orb.local`
+
+Or probe the running container directly:
+
+```bash
+docker compose -f deploy/demo/compose.yaml ps
+docker exec accustandard-portfolio_app wget -q -O - http://127.0.0.1:8080/healthz
+# Expected: ok
+
+docker exec accustandard-portfolio_app wget -q -O - http://127.0.0.1:8080/api/v1/readiness
+# Expected: {"db":"connected","status":"ready"}
+```
+
+### Public HTTPS probes
+
+```bash
+curl --fail --silent --show-error https://accustandard.delegateops.business/healthz
+# Expected: ok
+
+curl --fail --silent --show-error https://accustandard.delegateops.business/api/v1/readiness
+# Expected: {"db":"connected","status":"ready"}
+```
+
+## Routine operations
+
+### Stop the stack
+
+```bash
+cd deploy/demo
+docker compose down
+```
+
+Do not add `-v` unless you want to erase the `postgres_data` volume and reseed from scratch.
+
+### Update after code changes
+
+1. From the repository root, rebuild the local app image:
+   ```bash
+   docker build --pull --provenance=false -t accustandard-portfolio-app:latest -f deploy/demo/Dockerfile .
+   ```
+2. Recreate the containers from `deploy/demo/`:
+   ```bash
+   cd deploy/demo && docker compose up -d --force-recreate
+   ```
+3. Startup runs the cleanup, column reconciliation, and schema scripts, GORM `AutoMigrate`, and idempotent seed scripts in order.
+
+### Reset demo data
+
+Admin users can reset the dataset inside the app or by calling `POST /api/v1/demo/reset` with `X-Demo-Role: Admin`. The handler truncates all runtime tables and reloads the canonical seed scripts in one transaction.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| :--- | :--- | :--- |
+| `pull access denied for accustandard-portfolio-app` during `docker compose pull` | The app image is local-only and was not built yet, or an older `compose.yaml` lacked `pull_policy: never` | Ensure `pull_policy: never` is under `services.app`, build the image with `docker build -t accustandard-portfolio-app:latest -f deploy/demo/Dockerfile .` from the repo root, then rerun `docker compose pull && docker compose up -d --force-recreate` |
+| Mac browser cannot open `http://accustandard-portfolio-app:8080` or `:80` | `accustandard-portfolio-app` is a Docker-internal hostname on `cloudflared-network`, and port `80` is unused | Open `https://accustandard-portfolio-app.orb.local` or `https://app.accustandard-portfolio.orb.local` on macOS |
+| `https://accustandard.delegateops.business` returns `502 Bad Gateway` | Containers are stopped, `cloudflared` is not on `cloudflared-network`, or Cloudflare Zero Trust points to the wrong hostname/port | Confirm `docker compose ps` shows both containers `(healthy)`, confirm `cloudflared` shares `cloudflared-network`, and set the Zero Trust service URL to `HTTP` `accustandard-portfolio-app:8080` |
+| `no such file or directory` for `./secrets/postgres_password.txt` | Secret file has not been created in the same folder as `compose.yaml` | Run Step 2 under Option A to create `secrets/postgres_password.txt` with mode `700`/`600` |
+| `network cloudflared-network declared as external, but could not be found` | External Docker network does not exist yet | Run `docker network create cloudflared-network` |
+| PostgreSQL password authentication fails after recreating secrets | `postgres_password.txt` changed while reusing an older `postgres_data` volume | Restore the original password file, or reset the disposable volume with `docker compose down -v && docker compose up -d` |
+
+## Official references
+
+- [Docker Compose pull_policy](https://docs.docker.com/reference/compose-file/services/#pull_policy)
+- [Docker Compose Secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
+- [Docker Compose Networking](https://docs.docker.com/compose/how-tos/networking/)
+- [OrbStack Custom Domains and Local HTTPS](https://docs.orbstack.dev/docker/domains)
+- [Cloudflare Tunnel Routing](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/)
+- [PostgreSQL Official Docker Image](https://hub.docker.com/_/postgres)
+- [Next.js Static Exports](https://nextjs.org/docs/app/guides/static-exports)
