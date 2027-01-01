@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Header } from '@/components/layout/Header';
+import { SideNav } from '@/components/layout/SideNav';
+import { AccustandardLogo } from '@/components/brand/AccustandardLogo';
 import { ExecutiveOverview } from '@/components/features/overview/ExecutiveOverview';
 import { InventoryControl } from '@/components/features/inventory/InventoryControl';
 import { QuotationGenerator } from '@/components/features/quotations/QuotationGenerator';
@@ -32,12 +35,18 @@ import { ThreeWayMatchModal } from '@/components/features/purchasing/ThreeWayMat
 import { CollectionAllocationModal } from '@/components/features/finance/CollectionAllocationModal';
 import { StartupImportModal } from '@/components/features/admin/StartupImportModal';
 import { NotificationCenter, useNotificationQueue } from '@/components/common/NotificationCenter';
-import { AnimeReveal } from '@/components/common/AnimeReveal';
 import { AttentionBox } from '@/components/common/AttentionBox';
+import {
+  canAccessView,
+  getFirstAllowedView,
+  getViewHref,
+  getViewTitle,
+  resolveViewFromParam,
+  type AppView,
+} from '@/lib/navigation';
 import {
   canApproveApprovalStage,
   DEFAULT_ROLE,
-  getAllowedTabs,
   type Role,
   type ApprovalStage,
   selectRoleScopedDashboardData,
@@ -91,11 +100,62 @@ import {
   DEFAULT_AUDIT_LOGS,
 } from '@/lib/useDemoStore';
 
+function WorkspaceLoadingFallback() {
+  return (
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-canvas px-4">
+      <AccustandardLogo size="md" />
+      <p className="text-sm text-ink-muted">Loading workspace…</p>
+    </div>
+  );
+}
+
 export default function Home() {
+  return (
+    <Suspense fallback={<WorkspaceLoadingFallback />}>
+      <WorkspaceContent />
+    </Suspense>
+  );
+}
+
+function WorkspaceContent() {
   const { resetDemoData } = useDemoStore();
+  const pathname = usePathname() || '/';
+  const searchParams = useSearchParams();
   const [viewAsRole, setViewAsRole] = useState<Role>(DEFAULT_ROLE);
-  const [activeTab, setActiveTab] = useState('overview');
   const { notifications, notify: showNotification, dismiss: dismissNotification } = useNotificationQueue();
+  const mainRef = useRef<HTMLElement>(null);
+  const shouldFocusHeadingRef = useRef(false);
+
+  const rawViewParam = searchParams.get('view');
+  const requestedView = resolveViewFromParam(rawViewParam);
+  const activeView: AppView =
+    requestedView && canAccessView(viewAsRole, requestedView)
+      ? requestedView
+      : getFirstAllowedView(viewAsRole);
+
+  useEffect(() => {
+    const isFallback = requestedView === null || !canAccessView(viewAsRole, requestedView);
+    const isExplicitOverview = rawViewParam === 'overview';
+    if (isFallback || isExplicitOverview) {
+      window.history.replaceState(null, '', getViewHref(activeView, pathname));
+    }
+  }, [activeView, pathname, rawViewParam, requestedView, viewAsRole]);
+
+  useEffect(() => {
+    document.title = `${getViewTitle(activeView)} | AccuStandard ERP`;
+  }, [activeView]);
+
+  useEffect(() => {
+    if (!shouldFocusHeadingRef.current) return;
+    shouldFocusHeadingRef.current = false;
+    window.requestAnimationFrame(() => {
+      const heading = mainRef.current?.querySelector<HTMLElement>('h1, h2');
+      if (heading) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: false });
+      }
+    });
+  }, [activeView]);
 
   // Core Data Arrays
   const [inventoryList, setInventoryList] = useState(DEFAULT_INVENTORY);
@@ -237,23 +297,45 @@ export default function Home() {
     setAuditLogs((prev) => [newLog, ...prev]);
   };
 
-  // Tab Selection with Strict RBAC Check
-  const handleSelectTab = (tab: string) => {
-    const allowed = getAllowedTabs(viewAsRole);
-    if (!allowed.includes(tab)) {
-      showNotification({ severity: 'warning', title: 'Access restricted', message: `Role [${viewAsRole}] cannot access the ${tab.toUpperCase()} module.` });
-      return;
-    }
-    setActiveTab(tab);
-  };
+  // Screen navigation with strict RBAC check and native History API
+  const navigateToView = useCallback(
+    (view: AppView, historyMode: 'push' | 'replace' = 'push') => {
+      if (!canAccessView(viewAsRole, view)) {
+        showNotification({
+          severity: 'warning',
+          title: 'Access restricted',
+          message: `Role [${viewAsRole}] cannot access ${getViewTitle(view)}.`,
+        });
+        return;
+      }
+      const nextUrl = getViewHref(view, pathname);
+      shouldFocusHeadingRef.current = true;
+      if (historyMode === 'replace') {
+        window.history.replaceState(null, '', nextUrl);
+      } else {
+        window.history.pushState(null, '', nextUrl);
+      }
+    },
+    [pathname, showNotification, viewAsRole],
+  );
 
-  // Handle Role Change & Auto-Navigate to Allowed Tab
+  const handleSelectTab = useCallback(
+    (tab: string) => {
+      const resolved = resolveViewFromParam(tab);
+      if (!resolved) return;
+      navigateToView(resolved, 'push');
+    },
+    [navigateToView],
+  );
+
+  // Handle Role Change & Auto-Navigate to Allowed Screen
   const handleChangeRole = (role: Role) => {
     setDemoRole(role);
     setViewAsRole(role);
-    const allowed = getAllowedTabs(role);
-    if (!allowed.includes(activeTab)) {
-      setActiveTab(allowed[0]);
+    if (!canAccessView(role, activeView)) {
+      const fallback = getFirstAllowedView(role);
+      shouldFocusHeadingRef.current = true;
+      window.history.replaceState(null, '', getViewHref(fallback, pathname));
     }
     showNotification({ severity: 'info', title: 'Demo role changed', message: `Switched role simulation view to ${role}.` });
     addAuditLog(`Role switched to [${role}]`, role);
@@ -281,7 +363,7 @@ export default function Home() {
         setSelectedRfqData(saved);
         showNotification({ severity: 'success', title: 'Quotation committed', message: `Quotation ${saved.qrn} saved through the Go API.` });
         addAuditLog(`Created Sales Quotation ${saved.qrn} through the Go API`);
-        setActiveTab('quotations');
+        navigateToView('quotations');
         return true;
       } catch (error) {
         showNotification({ severity: 'error', title: 'Quotation was not committed', message: error instanceof Error ? error.message : 'The API rejected the quotation.' });
@@ -324,7 +406,7 @@ export default function Home() {
     );
     showNotification({ severity: 'info', title: 'Preview only', message: `Sales Quote ${newQuote.qrn} was not persisted because the API is offline.` });
     addAuditLog(`Demo-only preview of Sales Quote ${newQuote.qrn}`);
-    setActiveTab('quotations');
+    navigateToView('quotations');
     return true;
   };
 
@@ -916,12 +998,11 @@ export default function Home() {
   };
 
   return (
-    <div className="workspace-shell flex min-h-[100dvh] w-full flex-col font-sans text-ink antialiased selection:bg-ledger selection:text-paper">
+    <div className="workspace-shell flex min-h-[100dvh] w-full flex-col bg-canvas font-sans text-ink antialiased">
       {/* Top Application Header Bar */}
       <Header
-        activeTab={activeTab}
         viewAsRole={viewAsRole}
-        onSelectTab={handleSelectTab}
+        connectionState={isHydrating ? 'loading' : apiOnline ? 'live' : 'offline'}
         onChangeRole={handleChangeRole}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         onOpenCreateNew={() => setIsCommandPaletteOpen(true)}
@@ -935,31 +1016,49 @@ export default function Home() {
         qboQueueCount={roleScopedData.queuedQboItems.length}
       />
 
+      {/* Polite live region for connection state transitions */}
+      <div className="sr-only" role="status" aria-live="polite">
+        {isHydrating
+          ? 'Connecting to the operations API.'
+          : apiOnline
+            ? 'Live operations data connected.'
+            : 'Offline demo mode. Changes stay local and are not persisted.'}
+      </div>
+
       <NotificationCenter notifications={notifications} onDismiss={dismissNotification} />
 
-      {/* Feature Module Workspace Container */}
-      <main id="main-content" aria-label="Enterprise Operations Workspace" aria-busy={isHydrating} className="workspace-main flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-7 pb-32 sm:px-6 lg:px-8 lg:pb-10 xl:px-10">
-          <AnimeReveal className="mb-6">
+      <div className="flex min-h-0 flex-1">
+        <SideNav
+          activeView={activeView}
+          viewAsRole={viewAsRole}
+          roleScopedData={roleScopedData}
+          purchaseOrders={poList}
+          pathname={pathname}
+          onSelectView={(view) => navigateToView(view, 'push')}
+        />
+
+        {/* Feature Module Workspace Container */}
+        <main
+          ref={mainRef}
+          id="main-content"
+          aria-label="Enterprise Operations Workspace"
+          aria-busy={isHydrating}
+          className="min-w-0 flex-1 bg-canvas px-4 py-5 pb-24 lg:px-8 lg:py-[26px] lg:pb-10"
+        >
+          {!isHydrating && !apiOnline && (
             <AttentionBox
-              tone={isHydrating ? 'info' : apiOnline ? 'success' : 'warning'}
+              tone="warning"
               role="status"
-              aria-live="polite"
-              className="workspace-status flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5"
+              className="workspace-status mb-5 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
             >
-              <div className="flex items-center gap-3">
-                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${isHydrating ? 'animate-pulse bg-oxblood' : apiOnline ? 'bg-ledger' : 'bg-oxblood'}`} aria-hidden="true" />
-                <p className="text-sm font-medium text-ink">
-                  {isHydrating
-                    ? 'Connecting to the operations API…'
-                    : apiOnline
-                      ? 'Live operations data connected.'
-                      : 'Offline demo mode. Changes stay local and are not persisted.'}
-                </p>
-              </div>
-              <span className="text-xs font-medium text-ink-3">{apiOnline ? 'Server-backed workspace' : 'Local preview data'}</span>
+              <p className="text-sm font-medium text-ink">
+                Offline demo mode. Changes stay local and are not persisted.
+              </p>
+              <span className="text-xs font-medium text-ink-muted">Local preview data</span>
             </AttentionBox>
-          </AnimeReveal>
-          {activeTab === 'overview' && (
+          )}
+
+          {activeView === 'overview' && (
             <ExecutiveOverview
               approvalsList={roleScopedData.pendingApprovals}
               reviewablePOItems={roleScopedData.reviewablePurchaseOrders}
@@ -972,7 +1071,7 @@ export default function Home() {
             />
           )}
 
-          {activeTab === 'inventory' && (
+          {activeView === 'inventory' && (
             <InventoryControl
               inventoryList={inventoryList}
               replenishmentPlannerList={replenishmentList}
@@ -985,7 +1084,7 @@ export default function Home() {
             />
           )}
 
-          {activeTab === 'quotations' && (
+          {activeView === 'quotations' && (
             <QuotationGenerator
               rfqList={rfqList}
               quotationsList={quotationsList}
@@ -1043,7 +1142,7 @@ export default function Home() {
             />
           )}
 
-          {activeTab === 'soa' && (
+          {activeView === 'soa' && (
             <StatementOfAccount
               soaRows={soaData.rows}
               dataState={dataState}
@@ -1060,31 +1159,31 @@ export default function Home() {
             />
           )}
 
-          {activeTab === 'purchasing' && (
+          {(activeView === 'purchasing' || activeView === 'receiving') && (
             <PurchasingReceiving
               poList={poList}
               onOpenAddPO={() => setIsCreatePOOpen(true)}
               onOpenReceivingModal={() => setIsPOReceivingModalOpen(true)}
-               onOpenVendorInvoiceModal={(po) => {
-                 if (!po) {
-                    showNotification({ severity: 'info', title: 'Vendor invoice unavailable', message: 'Select a purchase order first.' });
-                   return;
-                 }
+              onOpenVendorInvoiceModal={(po) => {
+                if (!po) {
+                  showNotification({ severity: 'info', title: 'Vendor invoice unavailable', message: 'Select a purchase order first.' });
+                  return;
+                }
                 setSelectedPoData(po);
                 setIsVendorInvoiceOpen(true);
               }}
-               onOpenThreeWayMatchModal={(po) => {
-                 if (!po) {
-                    showNotification({ severity: 'info', title: '3-Way Match unavailable', message: 'Select a purchase order first.' });
-                   return;
-                 }
-                 setSelectedPoData(po);
+              onOpenThreeWayMatchModal={(po) => {
+                if (!po) {
+                  showNotification({ severity: 'info', title: '3-Way Match unavailable', message: 'Select a purchase order first.' });
+                  return;
+                }
+                setSelectedPoData(po);
                 setIsThreeWayMatchOpen(true);
               }}
             />
           )}
 
-          {activeTab === 'rfp' && (
+          {activeView === 'rfp' && (
             <RequestForPayment
               rfpList={rfpList}
               onOpenAddRFP={() => setIsAddRFPOpen(true)}
@@ -1093,7 +1192,7 @@ export default function Home() {
             />
           )}
 
-          {activeTab === 'admin' && (
+          {activeView === 'admin' && (
             <SystemAuditTrail
               auditLogs={auditLogs}
               viewAsRole={viewAsRole}
@@ -1103,7 +1202,8 @@ export default function Home() {
               onResetDemoData={handleResetData}
             />
           )}
-      </main>
+        </main>
+      </div>
 
       {/* Global Modals & Drawers */}
       <CreateQuotationModal
@@ -1154,7 +1254,7 @@ export default function Home() {
           showNotification({ severity: 'info', title: 'Barcode scanned', message: `SKU ${sku} is ready in Inventory.` });
           addAuditLog(`Scanned Barcode SKU ${sku}`);
           setSearchQuery(sku);
-          setActiveTab('inventory');
+          navigateToView('inventory');
         }}
         onOpenProductManager={() => setIsProductManagerOpen(true)}
       />
@@ -1184,14 +1284,17 @@ export default function Home() {
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
         onOpen={() => setIsCommandPaletteOpen(true)}
-        onSelectTab={handleSelectTab}
+        onSelectView={(view) => navigateToView(view, 'push')}
+        viewAsRole={viewAsRole}
+        roleScopedData={roleScopedData}
+        purchaseOrders={poList}
       />
 
       <MobileNavDrawer
         isOpen={isMobileDrawerOpen}
         onClose={() => setIsMobileDrawerOpen(false)}
-        activeTab={activeTab}
-        onSelectTab={handleSelectTab}
+        activeView={activeView}
+        onSelectView={(view) => navigateToView(view, 'push')}
         viewAsRole={viewAsRole}
         onChangeRole={handleChangeRole}
         onOpenScanner={() => setIsScannerOpen(true)}
@@ -1203,14 +1306,17 @@ export default function Home() {
         onOpenProductManager={() => setIsProductManagerOpen(true)}
         onOpenCreateNew={() => setIsCommandPaletteOpen(true)}
         roleScopedData={roleScopedData}
+        purchaseOrders={poList}
+        pathname={pathname}
       />
 
       <BottomNav
-        activeTab={activeTab}
-        onSelectTab={handleSelectTab}
+        activeView={activeView}
+        onSelectView={(view) => navigateToView(view, 'push')}
         onOpenScanner={() => setIsScannerOpen(true)}
         onOpenMobileDrawer={() => setIsMobileDrawerOpen(true)}
         viewAsRole={viewAsRole}
+        pathname={pathname}
       />
 
       <PWAInstallModal

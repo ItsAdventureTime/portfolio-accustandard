@@ -1,117 +1,134 @@
 'use client';
 
 import React from 'react';
-import { Layers, Package, Camera, Menu, FileText, FileCheck } from 'lucide-react';
-import { canUseOperation, getAllowedTabs, type Role } from '@/lib/permissions';
+import { Home, Package, ScanLine, FileText, FileCheck, Menu } from 'lucide-react';
+import { canAccessView, getViewHref, type AppView } from '@/lib/navigation';
+import { canUseOperation, type Role } from '@/lib/permissions';
 
 interface BottomNavProps {
-  activeTab: string;
-  onSelectTab: (tabKey: string) => void;
+  activeView: AppView;
+  onSelectView: (view: AppView) => void;
   onOpenScanner: () => void;
   onOpenMobileDrawer: () => void;
   viewAsRole: Role;
+  pathname: string;
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({
-  activeTab,
-  onSelectTab,
+  activeView,
+  onSelectView,
   onOpenScanner,
   onOpenMobileDrawer,
   viewAsRole,
+  pathname,
 }) => {
-  const allowedTabs = getAllowedTabs(viewAsRole);
+  const handleLinkClick = (event: React.MouseEvent<HTMLAnchorElement>, view: AppView) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    onSelectView(view);
+  };
+
+  const showDashboard = canAccessView(viewAsRole, 'overview');
+  const showInventory = canAccessView(viewAsRole, 'inventory');
+  const showScanner = canUseOperation(viewAsRole, 'scanner');
+  const showQuotes = canAccessView(viewAsRole, 'quotations');
+  const showSoa = !showQuotes && canAccessView(viewAsRole, 'soa');
+
+  const itemCount =
+    Number(showDashboard) +
+    Number(showInventory) +
+    Number(showScanner) +
+    Number(showQuotes || showSoa) +
+    1;
+
+  const baseItemClass =
+    'flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-xs leading-[14px] transition-colors';
+  const activeClass =
+    'text-brand-blue font-bold shadow-[inset_0_3px_0_var(--color-brand-blue)]';
+  const inactiveClass = 'text-ink-muted font-normal hover:text-ink';
 
   return (
-    <nav aria-label="Mobile primary navigation" className="bottom-nav fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around gap-1 px-2 pt-2 text-ink-2 no-print lg:hidden">
-      {/* 1. Overview */}
-      {allowedTabs.includes('overview') && (
+    <nav
+      aria-label="Mobile navigation"
+      style={{ gridTemplateColumns: `repeat(${itemCount}, minmax(0, 1fr))` }}
+      className="no-print fixed bottom-0 left-0 right-0 z-[var(--z-bottom-nav)] grid border-t border-line bg-canvas pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
+    >
+      {showDashboard && (
+        <a
+          href={getViewHref('overview', pathname)}
+          onClick={(event) => handleLinkClick(event, 'overview')}
+          aria-current={activeView === 'overview' ? 'page' : undefined}
+          className={`${baseItemClass} ${activeView === 'overview' ? activeClass : inactiveClass}`}
+        >
+          <Home className="h-[22px] w-[22px]" aria-hidden="true" />
+          <span>Dashboard</span>
+        </a>
+      )}
+
+      {showInventory && (
+        <a
+          href={getViewHref('inventory', pathname)}
+          onClick={(event) => handleLinkClick(event, 'inventory')}
+          aria-current={activeView === 'inventory' ? 'page' : undefined}
+          className={`${baseItemClass} ${activeView === 'inventory' ? activeClass : inactiveClass}`}
+        >
+          <Package className="h-[22px] w-[22px]" aria-hidden="true" />
+          <span>Stock</span>
+        </a>
+      )}
+
+      {showScanner && (
         <button
           type="button"
-          onClick={() => onSelectTab('overview')}
-          aria-current={activeTab === 'overview' ? 'page' : undefined}
-          data-active={activeTab === 'overview'}
-          className={`mobile-nav-item flex flex-col items-center justify-center py-1 px-2 transition cursor-pointer min-h-[44px] ${
-            activeTab === 'overview'
-              ? 'font-medium'
-              : 'font-normal'
-          }`}
+          onClick={onOpenScanner}
+          className={`${baseItemClass} ${inactiveClass}`}
         >
-          <Layers className={`w-5 h-5 ${activeTab === 'overview' ? 'text-ledger-deep font-semibold' : 'text-ink-3'}`} />
-          <span className="mt-0.5 text-[10px] tracking-tight">Overview</span>
+          <ScanLine className="h-[22px] w-[22px]" aria-hidden="true" />
+          <span>Scan</span>
         </button>
       )}
 
-      {/* 2. Stock / Inventory */}
-      {allowedTabs.includes('inventory') && (
-        <button
-          type="button"
-          onClick={() => onSelectTab('inventory')}
-          aria-current={activeTab === 'inventory' ? 'page' : undefined}
-          data-active={activeTab === 'inventory'}
-          className={`mobile-nav-item flex flex-col items-center justify-center py-1 px-2 transition cursor-pointer min-h-[44px] ${
-            activeTab === 'inventory'
-              ? 'font-medium'
-              : 'font-normal'
-          }`}
+      {showQuotes && (
+        <a
+          href={getViewHref('quotations', pathname)}
+          onClick={(event) => handleLinkClick(event, 'quotations')}
+          aria-current={activeView === 'quotations' ? 'page' : undefined}
+          className={`${baseItemClass} ${activeView === 'quotations' ? activeClass : inactiveClass}`}
         >
-          <Package className={`w-5 h-5 ${activeTab === 'inventory' ? 'text-ledger-deep font-semibold' : 'text-ink-3'}`} />
-          <span className="mt-0.5 text-[10px] tracking-tight">Stock</span>
-        </button>
+          <FileText className="h-[22px] w-[22px]" aria-hidden="true" />
+          <span>Quotes</span>
+        </a>
       )}
 
-      {/* 3. Primary Elevated Center Action: Barcode Camera Scanner */}
-      {canUseOperation(viewAsRole, 'scanner') && <button
-        type="button"
-        onClick={onOpenScanner}
-        aria-label="Open camera barcode scanner"
-        className="mobile-nav-action -mt-6 flex min-h-[56px] min-w-[56px] shrink-0 flex-col items-center justify-center rounded-full p-3 text-paper"
-        title="Camera barcode scanner"
-      >
-        <Camera className="w-6 h-6 text-paper" />
-      </button>}
-
-      {/* 4. Quotes / SOA based on permission */}
-      {allowedTabs.includes('quotations') ? (
-        <button
-          type="button"
-          onClick={() => onSelectTab('quotations')}
-          aria-current={activeTab === 'quotations' ? 'page' : undefined}
-          data-active={activeTab === 'quotations'}
-          className={`mobile-nav-item flex flex-col items-center justify-center py-1 px-2 transition cursor-pointer min-h-[44px] ${
-            activeTab === 'quotations'
-              ? 'font-medium'
-              : 'font-normal'
-          }`}
+      {showSoa && (
+        <a
+          href={getViewHref('soa', pathname)}
+          onClick={(event) => handleLinkClick(event, 'soa')}
+          aria-current={activeView === 'soa' ? 'page' : undefined}
+          className={`${baseItemClass} ${activeView === 'soa' ? activeClass : inactiveClass}`}
         >
-          <FileText className={`w-5 h-5 ${activeTab === 'quotations' ? 'text-ledger-deep font-semibold' : 'text-ink-3'}`} />
-          <span className="mt-0.5 text-[10px] tracking-tight">Quotes</span>
-        </button>
-      ) : allowedTabs.includes('soa') ? (
-        <button
-          type="button"
-          onClick={() => onSelectTab('soa')}
-          aria-current={activeTab === 'soa' ? 'page' : undefined}
-          data-active={activeTab === 'soa'}
-          className={`mobile-nav-item flex flex-col items-center justify-center py-1 px-2 transition cursor-pointer min-h-[44px] ${
-            activeTab === 'soa'
-              ? 'font-medium'
-              : 'font-normal'
-          }`}
-        >
-          <FileCheck className={`w-5 h-5 ${activeTab === 'soa' ? 'text-ledger-deep font-semibold' : 'text-ink-3'}`} />
-          <span className="mt-0.5 text-[10px] tracking-tight">SOA</span>
-        </button>
-      ) : null}
+          <FileCheck className="h-[22px] w-[22px]" aria-hidden="true" />
+          <span>Statements</span>
+        </a>
+      )}
 
-      {/* 5. More Modules Drawer */}
       <button
         type="button"
         onClick={onOpenMobileDrawer}
-        aria-label="Open more modules"
-        className="mobile-nav-item flex flex-col items-center justify-center py-1 px-2 font-normal transition cursor-pointer min-h-[44px]"
+        aria-label="More screens and tools"
+        className={`${baseItemClass} ${inactiveClass}`}
       >
-        <Menu className="w-5 h-5 text-ink-3" />
-        <span className="mt-0.5 text-[10px] tracking-tight">More</span>
+        <Menu className="h-[22px] w-[22px]" aria-hidden="true" />
+        <span>More</span>
       </button>
     </nav>
   );
