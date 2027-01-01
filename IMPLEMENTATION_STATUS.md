@@ -68,6 +68,7 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 - `gofmt -l`, `go vet ./...`, and `go test ./...`: passed. The migration integration test ran for the first time against PostgreSQL 18 and passed.
 - Live check with the Go server and a fresh PostgreSQL 18 database: approve, reject, ROI, new quotation through approval to client acceptance, vendor invoice, three-way match, receiving, check allocation, payment request and release, stock entry, purchase order, QuickBooks mark, and demo reset all saved without an error response.
 - Browser check at 320, 375, 768, 1024, 1280, and 1440px on all eight screens: no sideways scroll.
+- Independent review: two approval dead ends and thirteen smaller findings. All are fixed except the Board limits without a server setting, which need the owner's decision. The fixed server rules and dialogs were checked again against the live API and PostgreSQL 18.
 - Motion recorded for dialogs and the menu, normal and reduced: reviewed without open findings. The record reveal, messages, and the phone sheet were checked in code only.
 - `npm audit --omit=dev` reports advisories for Next.js 16.3.0 and three indirect packages. The deployed app is a static export without a Next.js server, and the packages were not upgraded.
 - Not run: Safari and Firefox, physical touch devices, camera scanning, paper print, the OrbStack image rebuild, and deployment.

@@ -10,9 +10,10 @@ interface ThreeWayMatchModalProps {
   purchaseOrder: any | null;
   vendorInvoice?: any;
   onConfirmMatch: (invoice: any, purchaseOrder: any) => Promise<boolean>;
+  onCorrectInvoice: () => void;
 }
 
-function MatchTable({ purchaseOrder, vendorInvoice, onClose, onConfirmMatch }: Omit<ThreeWayMatchModalProps, 'isOpen'>) {
+function MatchTable({ purchaseOrder, vendorInvoice, onClose, onConfirmMatch, onCorrectInvoice }: Omit<ThreeWayMatchModalProps, 'isOpen'>) {
   const [isBusy, setIsBusy] = useState(false);
   const ordered = Number(purchaseOrder.poQty) || 0;
   const received = Number(purchaseOrder.rrQtyReceived) || 0;
@@ -73,7 +74,7 @@ function MatchTable({ purchaseOrder, vendorInvoice, onClose, onConfirmMatch }: O
           {isMatch
             ? `Invoice ${vendorInvoice.invoiceNumber} agrees with the order and the receipt.`
             : vendorInvoice
-              ? 'The documents do not agree. Ask the vendor for a corrected invoice, or receive the missing goods first.'
+              ? 'The documents do not agree. Receive the missing goods first, or enter the corrected invoice. It replaces this one.'
               : 'Record the vendor invoice first.'}
         </p>
       </DialogBody>
@@ -82,6 +83,11 @@ function MatchTable({ purchaseOrder, vendorInvoice, onClose, onConfirmMatch }: O
         {isMatch && (
           <button type="button" className="lh-btn-primary" disabled={isBusy} aria-busy={isBusy} onClick={() => void confirm()}>
             {isBusy ? 'Saving…' : 'Confirm match'}
+          </button>
+        )}
+        {!isMatch && (
+          <button type="button" className="lh-btn-primary" onClick={onCorrectInvoice}>
+            {vendorInvoice ? 'Enter corrected invoice' : 'Record invoice'}
           </button>
         )}
       </DialogFooter>

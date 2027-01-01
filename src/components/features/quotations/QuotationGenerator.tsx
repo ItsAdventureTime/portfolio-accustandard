@@ -9,7 +9,7 @@ import {
   RfqDocument,
 } from '@/components/documents/PrintedDocuments';
 import { FilterBar, FilterSelect, PageHeader, RecordTable, ViewSwitch, type RecordColumn } from '@/components/common/RecordTable';
-import { canWriteQuotations, selectActiveRfqs, selectWaitingQuotes, type ApprovalRecord, type Role } from '@/lib/permissions';
+import { canSubmitQuotations, canWriteQuotations, selectActiveRfqs, selectWaitingQuotes, type ApprovalRecord, type Role } from '@/lib/permissions';
 import {
   describeApprovalSummary,
   describeQuotationWorkflow,
@@ -58,6 +58,7 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
   const [statusFilter, setStatusFilter] = useState('all');
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const canWrite = canWriteQuotations(viewAsRole);
+  const canSubmit = canSubmitQuotations(viewAsRole);
 
   const quotations = useMemo(
     () =>
@@ -152,7 +153,7 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
           columns={quotationColumns}
           status={(quote) => quote.workflow}
           initialSort={{ key: 'date', direction: 'desc' }}
-          openFirst={(quote) => canWrite && (quote.status === 'DRAFT' || CLIENT_STATUSES.has(quote.status))}
+          openFirst={(quote) => (canSubmit && quote.status === 'DRAFT') || (canWrite && CLIENT_STATUSES.has(quote.status))}
           emptyText={records.length === 0 ? 'No quotations are recorded yet.' : 'No quotations match these filters.'}
           onClearFilters={records.length === 0 ? undefined : clearFilters}
           details={(quote) => [
@@ -180,7 +181,7 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
               >
                 View and print
               </button>
-              {canWrite && quote.status === 'DRAFT' && (
+              {canSubmit && quote.status === 'DRAFT' && (
                 <button type="button" className="lh-btn-primary" disabled={submittingId !== null} aria-busy={submittingId === quote.id} onClick={() => void submit(quote)}>
                   {submittingId === quote.id ? 'Submitting…' : 'Submit for approval'}
                 </button>

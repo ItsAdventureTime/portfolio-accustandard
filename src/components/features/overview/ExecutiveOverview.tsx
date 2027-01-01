@@ -195,8 +195,8 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
       } else {
         const quote = quotationsList.find((entry) => entry.qrn === qrn);
         const rawDate = item.createdAt || quote?.quotationDate;
-        const qty = Number(quote?.quantity ?? 1);
-        const desc = String(quote?.itemDescription ?? 'Sales quotation');
+        const items = (quote?.items ?? []) as any[];
+        const lines: any[] = items.length > 0 ? items : [{ description: quote?.itemDescription ?? 'Sales quotation', quantity: quote?.quantity }];
         rows.push({
           id,
           qrn,
@@ -207,7 +207,9 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
           submittedTs: parseDateTimestamp(rawDate),
           counterparty: String(quote?.clientFacility || quote?.clientName || 'Client not recorded'),
           detailPrimaryLabel: 'Quotation',
-          detailPrimaryValue: `${desc}, ${qty} ${qty === 1 ? 'unit' : 'units'}`,
+          detailPrimaryValue: lines
+            .map((line) => `${line.description}, ${Number(line.quantity) || 1} ${Number(line.quantity) > 1 ? 'units' : 'unit'}`)
+            .join('; '),
           shortageReason: null,
           detailSecondaryLabel: 'Client contact',
           detailSecondaryValue: String(quote?.clientName || 'Not recorded'),

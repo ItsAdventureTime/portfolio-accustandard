@@ -4,22 +4,24 @@ import React, { useState } from 'react';
 import { DialogFrame, StepForm } from '@/components/common/DialogFrame';
 import { FactList, Field, PesoInput } from '@/components/common/Field';
 import { GL_ACCOUNTS } from '@/lib/demoData';
-import type { Role } from '@/lib/permissions';
 import { formatDate, formatPeso, nextDocumentNumber, todayIso } from '@/lib/workflow';
 
 interface CreateRFPModalProps {
   isOpen: boolean;
   onClose: () => void;
   rfpList: any[];
-  viewAsRole: Role;
   onSubmitRFP: (newRFP: any) => Promise<boolean>;
 }
 
-function PaymentRequestForm({ onClose, rfpList, viewAsRole, onSubmitRFP }: Omit<CreateRFPModalProps, 'isOpen'>) {
+// The approval record names the person who asks for the payment.
+const REQUESTERS = ['Hannah Brooks', 'Claire Bennett'];
+
+function PaymentRequestForm({ onClose, rfpList, onSubmitRFP }: Omit<CreateRFPModalProps, 'isOpen'>) {
   const [payee, setPayee] = useState('');
   const [account, setAccount] = useState(GL_ACCOUNTS[0]);
   const [purpose, setPurpose] = useState('');
   const [amount, setAmount] = useState(0);
+  const [requestedBy, setRequestedBy] = useState(REQUESTERS[0]);
   const [rfpNo] = useState(() => nextDocumentNumber('RFP', rfpList.map((rfp) => rfp.rfpNo)));
 
   return (
@@ -37,7 +39,7 @@ function PaymentRequestForm({ onClose, rfpList, viewAsRole, onSubmitRFP }: Omit<
           glAccount: account,
           description: purpose.trim(),
           amount,
-          requestedBy: viewAsRole,
+          requestedBy,
           status: 'PENDING_GM',
         })
       }
@@ -56,6 +58,11 @@ function PaymentRequestForm({ onClose, rfpList, viewAsRole, onSubmitRFP }: Omit<
                 {GL_ACCOUNTS.map((name) => <option key={name}>{name}</option>)}
               </select>
             </Field>
+            <Field label="Requested by">
+              <select className="lh-input" value={requestedBy} onChange={(event) => setRequestedBy(event.target.value)}>
+                {REQUESTERS.map((name) => <option key={name}>{name}</option>)}
+              </select>
+            </Field>
             <Field label="Amount">
               <PesoInput value={amount} onChange={setAmount} />
             </Field>
@@ -69,6 +76,7 @@ function PaymentRequestForm({ onClose, rfpList, viewAsRole, onSubmitRFP }: Omit<
               { label: 'Amount', value: formatPeso(amount) },
               { label: 'Purpose', value: purpose },
               { label: 'Expense account', value: account },
+              { label: 'Requested by', value: requestedBy },
             ]}
           />
         )

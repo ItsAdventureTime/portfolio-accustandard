@@ -154,7 +154,10 @@ export const getNextApprovalStage = (item: ApprovalRecord): ApprovalStage | null
 };
 
 export const canApproveApprovalStage = (role: string, stage: ApprovalStage, item: ApprovalRecord): boolean => {
-  if (stage === 'reviewer') return ['Admin', 'Marketing'].includes(normalizeRole(role)) || (normalizeRole(role) === 'Bookkeeper' && item.type === 'Purchase Order');
+  if (stage === 'reviewer') {
+    const reviewer = item.type === 'Purchase Order' ? 'Bookkeeper' : 'Marketing';
+    return ['Admin', reviewer].includes(normalizeRole(role));
+  }
   if (stage === 'gm') return ['Admin', 'General Manager'].includes(normalizeRole(role));
   return ['Admin', 'Board Chairman'].includes(normalizeRole(role)) && item.type !== 'Sales Quotation';
 };
@@ -304,6 +307,9 @@ export const canAddStock = (role: string): boolean =>
 
 export const canWriteQuotations = (role: string): boolean =>
   ['Sales', 'Marketing', 'Admin', 'General Manager'].includes(normalizeRole(role));
+
+/** Marketing and the General Manager decide on quotations, so they do not submit them. */
+export const canSubmitQuotations = (role: string): boolean => ['Sales', 'Admin'].includes(normalizeRole(role));
 
 export const canEditStatements = (role: string): boolean =>
   ['Bookkeeper', 'Admin', 'General Manager'].includes(normalizeRole(role));

@@ -88,7 +88,12 @@ Every transaction uses its configured maker-checker-approver flow:
 - RFPs route maker to General Manager, with conditional Board Chairman approval based on `BOARD_RFP_THRESHOLD`.
 - Sales quotations route Sales Officer to Marketing Reviewer to General Manager. The Board stage does not apply to quotations.
 
-A maker cannot approve their own document. Approval handlers reject self-approval and unauthorized role transitions.
+A maker cannot approve their own document. Approval handlers reject self-approval and unauthorized role transitions. Marketing and the General Manager decide on quotations, so only Sales and Admin can submit a draft.
+
+Two record rules support the finance steps:
+
+- A sales invoice number exists once across all statements, and one check pays the invoices of one client.
+- A vendor invoice that does not match can be replaced until the three-way match is confirmed. The audit log keeps the number, quantity, and amount of the replaced invoice.
 
 ### Purchasing three-way match
 

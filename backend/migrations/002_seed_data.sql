@@ -71,9 +71,9 @@ INSERT INTO approval_logs (id, qrn, doc_type, maker, reviewer_status, gm_status,
 VALUES
   ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'QTN-2026-0418', 'Sales Quotation', 'Ethan Carter', 'APPROVED', 'APPROVED', 'NOT_REQUIRED', 48600.00, '2026-11-10 00:00:00+00'),
   ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'PO-2026-1204', 'Purchase Order', 'Daniel Foster', 'APPROVED', 'APPROVED', 'NOT_REQUIRED', 168000.00, '2026-12-04 00:00:00+00'),
-  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', 'RFP-2026-0208', 'Request for Payment', 'Hannah Brooks', 'APPROVED', 'APPROVED', 'APPROVED', 16400.00, '2026-12-08 00:00:00+00'),
+  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', 'RFP-2026-0208', 'Request for Payment', 'Hannah Brooks', 'APPROVED', 'APPROVED', 'NOT_REQUIRED', 16400.00, '2026-12-08 00:00:00+00'),
   ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'PO-2026-1219', 'Purchase Order', 'Daniel Foster', 'APPROVED', 'PENDING', 'PENDING', 495000.00, '2026-12-19 00:00:00+00'),
-  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a05', 'PO-2026-1233', 'Purchase Order', 'Daniel Foster', 'APPROVED', 'APPROVED', 'NOT_REQUIRED', 576000.00, '2026-12-23 00:00:00+00'),
+  ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a05', 'PO-2026-1233', 'Purchase Order', 'Daniel Foster', 'APPROVED', 'APPROVED', 'APPROVED', 576000.00, '2026-12-23 00:00:00+00'),
   ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a06', 'RFP-2026-0215', 'Request for Payment', 'Hannah Brooks', 'APPROVED', 'PENDING', 'NOT_REQUIRED', 38900.00, '2026-12-15 00:00:00+00'),
   ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a07', 'QTN-2026-0497', 'Sales Quotation', 'Nathan Reed', 'APPROVED', 'APPROVED', 'NOT_REQUIRED', 137400.00, '2026-12-02 00:00:00+00'),
   ('f1eebc99-9c0b-4ef8-bb6d-6bb9bd380a08', 'QTN-2026-0509', 'Sales Quotation', 'Nathan Reed', 'APPROVED', 'REJECTED', 'NOT_REQUIRED', 23200.00, '2026-12-07 00:00:00+00'),
@@ -95,9 +95,9 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO statement_of_accounts (id, soa_number, client_name, client_address, terms, salesperson, total_current_balance, amount_due, not_yet_due, prepared_by)
 VALUES
   ('71eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'SOA-2026-0301', 'St. Claire General Hospital', 'Philippines', '30 days', 'Ethan Carter', 48750.00, 29250.00, 19500.00, 'Hannah Brooks'),
-  ('71eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'SOA-2026-0302', 'Harborview Diagnostic Laboratory', 'Philippines', '45 days', 'Ethan Carter', 84650.00, 21250.00, 63400.00, 'Hannah Brooks'),
+  ('71eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'SOA-2026-0302', 'Harborview Diagnostic Laboratory', 'Philippines', '30 days', 'Ethan Carter', 84650.00, 21250.00, 63400.00, 'Hannah Brooks'),
   ('71eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', 'SOA-2026-0303', 'Pinecrest Community Medical Center', 'Philippines', '30 days', 'Nathan Reed', 166300.00, 28900.00, 137400.00, 'Hannah Brooks'),
-  ('71eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'SOA-2026-0304', 'Westbrook Pathology & Reference Lab', 'Philippines', '60 days', 'Nathan Reed', 63550.00, 0.00, 63550.00, 'Claire Bennett')
+  ('71eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'SOA-2026-0304', 'Westbrook Pathology & Reference Lab', 'Philippines', '30 days', 'Nathan Reed', 63550.00, 0.00, 63550.00, 'Claire Bennett')
 ON CONFLICT (soa_number) DO NOTHING;
 
 -- Statement invoices
@@ -107,13 +107,13 @@ VALUES
   ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'INV-8410', 'DR-7302', '2026-11-12 00:00:00+00', '2026-12-12 00:00:00+00', 49, 22400.00, 0.00, 22400.00, 22400.00),
   ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'INV-8429', 'DR-7318', '2026-11-26 00:00:00+00', '2026-12-26 00:00:00+00', 35, 6850.00, 0.00, 6850.00, 29250.00),
   ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'INV-8455', 'DR-7341', '2026-12-15 00:00:00+00', '2027-01-14 00:00:00+00', 16, 19500.00, 0.00, 19500.00, 48750.00),
-  ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a05', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'INV-8402', 'DR-7293', '2026-10-30 00:00:00+00', '2026-12-14 00:00:00+00', 62, 41250.00, 20000.00, 21250.00, 21250.00),
-  ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a06', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'INV-8437', 'DR-7325', '2026-12-02 00:00:00+00', '2027-01-16 00:00:00+00', 29, 63400.00, 0.00, 63400.00, 84650.00),
+  ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a05', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'INV-8402', 'DR-7293', '2026-10-30 00:00:00+00', '2026-11-29 00:00:00+00', 62, 41250.00, 20000.00, 21250.00, 21250.00),
+  ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a06', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'INV-8437', 'DR-7325', '2026-12-02 00:00:00+00', '2027-01-01 00:00:00+00', 29, 63400.00, 0.00, 63400.00, 84650.00),
   ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a07', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', 'INV-8421', 'DR-7311', '2026-11-20 00:00:00+00', '2026-12-20 00:00:00+00', 41, 28900.00, 0.00, 28900.00, 28900.00),
   ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a08', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', 'INV-8461', 'DR-7346', '2026-12-18 00:00:00+00', '2027-01-17 00:00:00+00', 13, 137400.00, 0.00, 137400.00, 166300.00),
-  ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a09', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'INV-8388', 'DR-7279', '2026-10-14 00:00:00+00', '2026-12-13 00:00:00+00', 78, 58600.00, 58600.00, 0.00, 0.00),
-  ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a10', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'INV-8444', 'DR-7332', '2026-12-08 00:00:00+00', '2027-02-06 00:00:00+00', 23, 45250.00, 0.00, 45250.00, 45250.00),
-  ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'INV-8466', 'DR-7351', '2026-12-22 00:00:00+00', '2027-02-20 00:00:00+00', 9, 18300.00, 0.00, 18300.00, 63550.00)
+  ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a09', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'INV-8388', 'DR-7279', '2026-10-14 00:00:00+00', '2026-11-13 00:00:00+00', 78, 58600.00, 58600.00, 0.00, 0.00),
+  ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a10', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'INV-8444', 'DR-7332', '2026-12-08 00:00:00+00', '2027-01-07 00:00:00+00', 23, 45250.00, 0.00, 45250.00, 45250.00),
+  ('81eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', '71eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'INV-8466', 'DR-7351', '2026-12-22 00:00:00+00', '2027-01-21 00:00:00+00', 9, 18300.00, 0.00, 18300.00, 63550.00)
 ON CONFLICT (id) DO NOTHING;
 
 -- Collected checks
@@ -142,7 +142,7 @@ ON CONFLICT (po_number) DO NOTHING;
 INSERT INTO payment_requests (id, rfp_number, payee, gl_account, description, amount, requested_by, status, released_bank, released_ref_no, released_at, created_at)
 VALUES
   ('a1eebc99-9c0b-4ef8-bb6d-6bb9bd380a01', 'RFP-2026-0201', 'Metrica Calibration Services', '6300 - Professional & Calibration Fees', 'Yearly calibration of pipettes and cold room sensors', 27500.00, 'Hannah Brooks', 'DISBURSED_PAID', 'First Islands Commercial Bank (FICB)', 'FICB-TRF-22061', '2026-12-01 00:00:00+00', '2026-11-26 00:00:00+00'),
-  ('a1eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'RFP-2026-0208', 'ColdRoute Express Logistics', '6100 - Freight & Delivery', 'Cold-chain express shipping for hospital orders', 16400.00, 'Hannah Brooks', 'APPROVED_BOARD', NULL, NULL, NULL, '2026-12-08 00:00:00+00'),
+  ('a1eebc99-9c0b-4ef8-bb6d-6bb9bd380a02', 'RFP-2026-0208', 'ColdRoute Express Logistics', '6100 - Freight & Delivery', 'Cold-chain express shipping for hospital orders', 16400.00, 'Hannah Brooks', 'APPROVED', NULL, NULL, NULL, '2026-12-08 00:00:00+00'),
   ('a1eebc99-9c0b-4ef8-bb6d-6bb9bd380a03', 'RFP-2026-0211', 'Tarsis Office Supply', '6400 - Office Supplies', 'Printer toner and delivery receipt forms', 8750.00, 'Claire Bennett', 'APPROVED', NULL, NULL, NULL, '2026-12-11 00:00:00+00'),
   ('a1eebc99-9c0b-4ef8-bb6d-6bb9bd380a04', 'RFP-2026-0215', 'Philippine Grid Power Utility', '6200 - Utilities Expense', 'Climate-control power bill for Central Depot', 38900.00, 'Hannah Brooks', 'PENDING_GM', NULL, NULL, NULL, '2026-12-15 00:00:00+00'),
   ('a1eebc99-9c0b-4ef8-bb6d-6bb9bd380a05', 'RFP-2026-0219', 'Kelvara Refrigeration Services', '6500 - Maintenance & Repairs', 'Replace the compressor in cold room 2, North Hub', 186000.00, 'Claire Bennett', 'PENDING_BOARD', NULL, NULL, NULL, '2026-12-18 00:00:00+00'),

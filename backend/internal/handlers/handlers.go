@@ -261,6 +261,22 @@ func poRequiresBoard(amount float64) bool {
 	return err == nil && threshold >= 0 && amount >= threshold
 }
 
+// collectionClient returns the client whose invoices a check paid. One check belongs to one client.
+func collectionClient(tx *gorm.DB, soas map[uuid.UUID]struct{}) (string, error) {
+	ids := make([]uuid.UUID, 0, len(soas))
+	for id := range soas {
+		ids = append(ids, id)
+	}
+	var names []string
+	if err := tx.Model(&models.StatementOfAccount{}).Where("id IN ?", ids).Distinct().Pluck("client_name", &names).Error; err != nil {
+		return "", err
+	}
+	if len(names) != 1 {
+		return "", workflowError{status: http.StatusConflict, message: "One check can only pay invoices of one client."}
+	}
+	return names[0], nil
+}
+
 func enforceOpenPOControl(tx *gorm.DB, po *models.PurchaseOrder) error {
 	if po.SKU == "" {
 		return nil
@@ -270,7 +286,7 @@ func enforceOpenPOControl(tx *gorm.DB, po *models.PurchaseOrder) error {
 	}
 	var openPOs []models.PurchaseOrder
 	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where("sku = ? AND status NOT IN ?", po.SKU, []string{"CLOSED", "CANCELLED", "VERIFIED_3WAY"}).
+		Where("sku = ? AND status NOT IN ?", po.SKU, []string{"CLOSED", "CANCELLED", "VERIFIED_3WAY", "REJECTED"}).
 		Find(&openPOs).Error; err != nil {
 		return err
 	}
@@ -860,6 +876,10 @@ func AllocateCollection(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
+		clientName, err := collectionClient(tx, affectedSOAs)
+		if err != nil {
+			return err
+		}
 		unappliedCredit := req.Amount - totalAllocated
 		if unappliedCredit < 0 {
 			unappliedCredit = 0
@@ -887,7 +907,7 @@ func AllocateCollection(w http.ResponseWriter, r *http.Request) {
 			ID:           uuid.New(),
 			DocType:      "Customer Payment Collection",
 			DocNumber:    req.CheckNo,
-			EntityName:   "Customer Collection",
+			EntityName:   clientName,
 			Amount:       req.Amount,
 			QBORefID:     "Awaiting Manual Export",
 			SyncStatus:   "QUEUED",

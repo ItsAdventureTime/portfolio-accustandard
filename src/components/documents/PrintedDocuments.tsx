@@ -81,6 +81,10 @@ export function QuotationDocument({ quote }: { quote: any }) {
       <p className="mt-6">Respectfully,</p>
       <p className="mt-8 w-fit border-b border-ink text-sm font-bold">Lauren Mitchell, MLS</p>
       <p>Product Marketing Manager</p>
+      <div className="mt-8 border-t-[3px] border-t-brand-blue pt-[2px]">
+        <div className="border-t-[3px] border-t-brand-red" />
+        <p className="mt-3 text-center text-ink-muted">{COMPANY.name} &bull; Official Quotation Document</p>
+      </div>
     </LetterheadPage>
   );
 }

@@ -61,10 +61,10 @@ export function PesoInput({ value, onChange, ...control }: PesoInputProps) {
         onFocus={() => setDraft(showAmount(value))}
         onBlur={() => setDraft(null)}
         onChange={(event) => {
-          const typed = event.target.value.replace(/[^0-9.,]/g, '');
+          const typed = event.target.value.replace(/[^0-9.,-]/g, '');
           setDraft(typed);
-          const parsed = Number.parseFloat(typed.replaceAll(',', ''));
-          onChange(Number.isFinite(parsed) ? parsed : 0);
+          const parsed = Number(typed.replaceAll(',', ''));
+          onChange(parsed > 0 ? parsed : 0);
         }}
         className="lh-input pl-8 tabular-nums"
       />

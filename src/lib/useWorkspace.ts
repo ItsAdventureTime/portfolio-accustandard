@@ -23,6 +23,7 @@ import {
 import {
   canApproveApprovalStage,
   canRejectApprovalStage,
+  canSubmitQuotations,
   ROLE_OPTIONS,
   type ApprovalStage,
   type Role,
@@ -138,6 +139,10 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
   };
 
   const save = async ({ live, offline, refresh, title, message, failure, log }: SaveOptions): Promise<boolean> => {
+    if (connection === 'loading') {
+      notify({ severity: 'warning', title: 'Still connecting', message: 'Nothing was saved yet. Try again in a moment.' });
+      return false;
+    }
     if (isLive) {
       try {
         if (!(await live())) throw new Error(NO_ANSWER);
@@ -158,7 +163,7 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
     id: localId('approval'),
     reviewerStatus: 'PENDING',
     gmStatus: 'PENDING',
-    boardStatus: 'NOT_REQUIRED',
+    boardStatus: 'PENDING',
     createdAt: new Date().toISOString(),
     ...values,
   });
@@ -169,7 +174,7 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
       offline: () => change('quotations', (rows) => [{ ...quote, id: localId('quotation'), status: 'DRAFT', isFulfillmentAllowed: false }, ...rows]),
       refresh: ['quotations'],
       title: 'Draft saved',
-      message: `${quote.qrn} is ready to submit for approval.`,
+      message: canSubmitQuotations(role) ? `${quote.qrn} is ready to submit for approval.` : `A sales officer can now submit ${quote.qrn} for approval.`,
       failure: 'The quotation was not saved',
       log: `Created quotation ${quote.qrn}`,
     });
@@ -179,7 +184,7 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
       live: () => api.submitQuotation(String(quote.id)),
       offline: () => {
         change('quotations', (rows) => rows.map((row) => (row.id === quote.id ? { ...row, status: 'PENDING_APPROVAL' } : row)));
-        change('approvals', (rows) => [newApproval({ qrn: quote.qrn, type: 'Sales Quotation', maker: role, totalAmount: quotationTotal(quote) }), ...rows]);
+        change('approvals', (rows) => [newApproval({ qrn: quote.qrn, type: 'Sales Quotation', maker: role, boardStatus: 'NOT_REQUIRED', totalAmount: quotationTotal(quote) }), ...rows]);
       },
       refresh: ['quotations', 'approvals'],
       title: 'Sent for approval',
@@ -243,7 +248,7 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
       live: () => api.createPurchaseOrder(order),
       offline: () => {
         change('purchaseOrders', (rows) => [{ ...order, poQty: quantity, totalAmount, id: localId('po'), createdAt: new Date().toISOString() }, ...rows]);
-        change('approvals', (rows) => [newApproval({ qrn: order.poNumber, type: 'Purchase Order', maker: role, totalAmount }), ...rows]);
+        change('approvals', (rows) => [newApproval({ qrn: order.poNumber, type: 'Purchase Order', maker: 'Purchasing Officer', totalAmount }), ...rows]);
       },
       refresh: ['purchaseOrders', 'approvals'],
       title: 'Purchase order sent for approval',
@@ -361,7 +366,7 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
             matchStatus: 'PENDING',
             matchedAt: null,
           },
-          ...rows,
+          ...rows.filter((row) => row.poNumber !== invoice.poNo || row.matchStatus === 'VERIFIED_3WAY'),
         ]);
         change('purchaseOrders', (rows) => rows.map((po) => (po.poNumber === invoice.poNo ? { ...po, invoiceRef: invoice.invoiceNo } : po)));
       },
@@ -506,8 +511,13 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
       log: `Applied check ${checkNo} to ${allocations.map((item) => item.invoiceNo).join(', ')}`,
     });
 
-  const saveInvoice = (entry: InvoiceEntry, id?: string) =>
-    save({
+  const saveInvoice = async (entry: InvoiceEntry, id?: string) => {
+    // Checks find invoices by number, so a number can exist only once. The server checks the same.
+    if (records.soaRows.some((row) => row.salesInvoiceNo === entry.salesInvoiceNo && String(row.id) !== id)) {
+      notify({ severity: 'error', title: 'The invoice was not saved', message: `Invoice ${entry.salesInvoiceNo} already exists. Enter another number.` });
+      return false;
+    }
+    return save({
       live: () => (id ? api.updateSoaRow(id, entry) : api.addSoaRow(entry)),
       offline: () =>
         change('soaRows', (rows) => {
@@ -521,6 +531,7 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
       failure: 'The invoice was not saved',
       log: `${id ? 'Changed' : 'Added'} invoice ${entry.salesInvoiceNo} on ${entry.soaNumber}`,
     });
+  };
 
   const deleteInvoice = (id: string, salesInvoiceNo: string) =>
     save({

@@ -224,7 +224,7 @@ function CheckForm({ openInvoices, onClose, onAllocate }: CheckFormProps) {
             <FactList
               facts={[
                 { label: 'Applied to invoices', value: `${formatPeso(total)} of ${formatPeso(amount)}` },
-                { label: left < 0 ? 'Over the check amount' : 'Left as client credit', value: formatPeso(Math.abs(left)) },
+                { label: left < 0 ? 'Over the check amount' : 'Not applied to an invoice', value: formatPeso(Math.abs(left)) },
               ]}
             />
           </>

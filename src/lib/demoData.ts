@@ -301,7 +301,7 @@ export const DEFAULT_VENDOR_INVOICES = [
 
 export const DEFAULT_RFP_LIST = [
   { id: 'rfp-1', rfpNo: 'RFP-2026-0201', payee: 'Metrica Calibration Services', glAccount: '6300 - Professional & Calibration Fees', description: 'Yearly calibration of pipettes and cold room sensors', amount: 27500, requestedBy: 'Hannah Brooks', createdAt: '2026-11-26T00:00:00Z', status: 'DISBURSED_PAID', releasedBank: 'First Islands Commercial Bank (FICB)', releasedRefNo: 'FICB-TRF-22061', releasedAt: '2026-12-01T00:00:00Z' },
-  { id: 'rfp-2', rfpNo: 'RFP-2026-0208', payee: 'ColdRoute Express Logistics', glAccount: '6100 - Freight & Delivery', description: 'Cold-chain express shipping for hospital orders', amount: 16400, requestedBy: 'Hannah Brooks', createdAt: '2026-12-08T00:00:00Z', status: 'APPROVED_BOARD', releasedBank: null, releasedRefNo: null, releasedAt: null },
+  { id: 'rfp-2', rfpNo: 'RFP-2026-0208', payee: 'ColdRoute Express Logistics', glAccount: '6100 - Freight & Delivery', description: 'Cold-chain express shipping for hospital orders', amount: 16400, requestedBy: 'Hannah Brooks', createdAt: '2026-12-08T00:00:00Z', status: 'APPROVED', releasedBank: null, releasedRefNo: null, releasedAt: null },
   { id: 'rfp-3', rfpNo: 'RFP-2026-0211', payee: 'Tarsis Office Supply', glAccount: '6400 - Office Supplies', description: 'Printer toner and delivery receipt forms', amount: 8750, requestedBy: 'Claire Bennett', createdAt: '2026-12-11T00:00:00Z', status: 'APPROVED', releasedBank: null, releasedRefNo: null, releasedAt: null },
   { id: 'rfp-4', rfpNo: 'RFP-2026-0215', payee: 'Philippine Grid Power Utility', glAccount: '6200 - Utilities Expense', description: 'Climate-control power bill for Central Depot', amount: 38900, requestedBy: 'Hannah Brooks', createdAt: '2026-12-15T00:00:00Z', status: 'PENDING_GM', releasedBank: null, releasedRefNo: null, releasedAt: null },
   { id: 'rfp-5', rfpNo: 'RFP-2026-0219', payee: 'Kelvara Refrigeration Services', glAccount: '6500 - Maintenance & Repairs', description: 'Replace the compressor in cold room 2, North Hub', amount: 186000, requestedBy: 'Claire Bennett', createdAt: '2026-12-18T00:00:00Z', status: 'PENDING_BOARD', releasedBank: null, releasedRefNo: null, releasedAt: null },
@@ -341,9 +341,9 @@ const approval = (
 export const DEFAULT_APPROVALS = [
   approval('app-1', 'Sales Quotation', 'QTN-2026-0418', 'Ethan Carter', ['APPROVED', 'APPROVED', 'NOT_REQUIRED']),
   approval('app-2', 'Purchase Order', 'PO-2026-1204', 'Daniel Foster', ['APPROVED', 'APPROVED', 'NOT_REQUIRED']),
-  approval('app-3', 'Request for Payment', 'RFP-2026-0208', 'Hannah Brooks', ['APPROVED', 'APPROVED', 'APPROVED']),
+  approval('app-3', 'Request for Payment', 'RFP-2026-0208', 'Hannah Brooks', ['APPROVED', 'APPROVED', 'NOT_REQUIRED']),
   approval('app-4', 'Purchase Order', 'PO-2026-1219', 'Daniel Foster', ['APPROVED', 'PENDING', 'PENDING']),
-  approval('app-5', 'Purchase Order', 'PO-2026-1233', 'Daniel Foster', ['APPROVED', 'APPROVED', 'NOT_REQUIRED']),
+  approval('app-5', 'Purchase Order', 'PO-2026-1233', 'Daniel Foster', ['APPROVED', 'APPROVED', 'APPROVED']),
   approval('app-6', 'Request for Payment', 'RFP-2026-0215', 'Hannah Brooks', ['APPROVED', 'PENDING', 'NOT_REQUIRED']),
   approval('app-7', 'Sales Quotation', 'QTN-2026-0497', 'Nathan Reed', ['APPROVED', 'APPROVED', 'NOT_REQUIRED']),
   approval('app-8', 'Sales Quotation', 'QTN-2026-0509', 'Nathan Reed', ['APPROVED', 'REJECTED', 'NOT_REQUIRED']),
@@ -381,7 +381,7 @@ export const DEMO_STATEMENTS: StatementSeed[] = [
     ],
   },
   {
-    soaNumber: 'SOA-2026-0302', clientName: 'Harborview Diagnostic Laboratory', termsDays: 45, salesperson: 'Ethan Carter', preparedBy: 'Hannah Brooks',
+    soaNumber: 'SOA-2026-0302', clientName: 'Harborview Diagnostic Laboratory', termsDays: 30, salesperson: 'Ethan Carter', preparedBy: 'Hannah Brooks',
     invoices: [
       { no: 'INV-8402', dr: 'DR-7293', date: '2026-10-30', amount: 41250, paid: 20000 },
       { no: 'INV-8437', dr: 'DR-7325', date: '2026-12-02', amount: 63400, paid: 0 },
@@ -395,7 +395,7 @@ export const DEMO_STATEMENTS: StatementSeed[] = [
     ],
   },
   {
-    soaNumber: 'SOA-2026-0304', clientName: 'Westbrook Pathology & Reference Lab', termsDays: 60, salesperson: 'Nathan Reed', preparedBy: 'Claire Bennett',
+    soaNumber: 'SOA-2026-0304', clientName: 'Westbrook Pathology & Reference Lab', termsDays: 30, salesperson: 'Nathan Reed', preparedBy: 'Claire Bennett',
     invoices: [
       { no: 'INV-8388', dr: 'DR-7279', date: '2026-10-14', amount: 58600, paid: 58600 },
       { no: 'INV-8444', dr: 'DR-7332', date: '2026-12-08', amount: 45250, paid: 0 },

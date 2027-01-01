@@ -313,8 +313,9 @@ func advanceSubmittedQuotation(tx *gorm.DB, qrn, status string) error {
 }
 
 // SubmitQuotation sends a draft quotation through the existing Marketing and General Manager stages.
+// Marketing and the General Manager decide on it later, and a maker cannot decide, so they cannot submit.
 func SubmitQuotation(w http.ResponseWriter, r *http.Request) {
-	actor, ok := requireRoles(w, r, "Sales", "Marketing", "Admin", "General Manager")
+	actor, ok := requireRoles(w, r, "Sales", "Admin")
 	if !ok {
 		return
 	}
@@ -872,6 +873,22 @@ func CreateVendorInvoice(w http.ResponseWriter, r *http.Request) {
 			}
 			return err
 		}
+		if po.Status == "VERIFIED_3WAY" {
+			return workflowError{status: http.StatusConflict, message: fmt.Sprintf("Purchase order %s is already matched.", poNumber)}
+		}
+		// A corrected invoice replaces the one that did not match. The audit log keeps the old number.
+		var replaced []models.VendorInvoice
+		if err := tx.Where("po_number = ? AND match_status <> ?", poNumber, "VERIFIED_3WAY").Find(&replaced).Error; err != nil {
+			return err
+		}
+		for _, old := range replaced {
+			if err := tx.Delete(&old).Error; err != nil {
+				return err
+			}
+			if err := writeAuditEntry(tx, actor.Role, fmt.Sprintf("Replaced vendor invoice %s (%d units, %.2f) for %s", old.InvoiceNumber, old.InvoicedQty, old.TotalAmount, poNumber)); err != nil {
+				return err
+			}
+		}
 		var existing models.VendorInvoice
 		err := tx.Where("invoice_number = ?", invoiceNumber).First(&existing).Error
 		if err == nil {
@@ -1398,9 +1415,10 @@ func AddSOARow(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		var duplicate models.SOAItem
-		dupErr := tx.Where("soa_id = ? AND sales_invoice_no = ?", soa.ID, strings.TrimSpace(in.SalesInvoiceNo)).First(&duplicate).Error
+		// Checks find invoices by number, so a number can exist only once.
+		dupErr := tx.Where("sales_invoice_no = ?", strings.TrimSpace(in.SalesInvoiceNo)).First(&duplicate).Error
 		if dupErr == nil {
-			return workflowError{status: http.StatusConflict, message: fmt.Sprintf("Invoice %s is already on statement %s.", in.SalesInvoiceNo, soa.SOANumber)}
+			return workflowError{status: http.StatusConflict, message: fmt.Sprintf("Invoice %s already exists. Enter another number.", in.SalesInvoiceNo)}
 		}
 		if !errors.Is(dupErr, gorm.ErrRecordNotFound) {
 			return dupErr
@@ -1458,9 +1476,9 @@ func UpdateSOARow(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		var duplicate models.SOAItem
-		dupErr := tx.Where("soa_id = ? AND sales_invoice_no = ? AND id <> ?", row.SOAID, strings.TrimSpace(in.SalesInvoiceNo), row.ID).First(&duplicate).Error
+		dupErr := tx.Where("sales_invoice_no = ? AND id <> ?", strings.TrimSpace(in.SalesInvoiceNo), row.ID).First(&duplicate).Error
 		if dupErr == nil {
-			return workflowError{status: http.StatusConflict, message: fmt.Sprintf("Invoice %s is already on this statement.", in.SalesInvoiceNo)}
+			return workflowError{status: http.StatusConflict, message: fmt.Sprintf("Invoice %s already exists. Enter another number.", in.SalesInvoiceNo)}
 		}
 		if !errors.Is(dupErr, gorm.ErrRecordNotFound) {
 			return dupErr

@@ -478,8 +478,9 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
         purchaseOrder={record}
         vendorInvoice={records.vendorInvoices.find((invoice) => invoice.poNumber === record?.poNumber)}
         onConfirmMatch={workspace.confirmMatch}
+        onCorrectInvoice={() => open('vendorInvoice', record)}
       />
-      <CreateRFPModal isOpen={dialog === 'payment'} onClose={close} rfpList={records.rfps} viewAsRole={role} onSubmitRFP={workspace.createPaymentRequest} />
+      <CreateRFPModal isOpen={dialog === 'payment'} onClose={close} rfpList={records.rfps} onSubmitRFP={workspace.createPaymentRequest} />
 
       <AddStockModal isOpen={dialog === 'stock'} onClose={close} inventoryList={records.inventory} onAddStockBatch={workspace.addStock} />
       <BarcodeScannerModal isOpen={dialog === 'scanner'} onClose={close} onScan={findProduct} />
