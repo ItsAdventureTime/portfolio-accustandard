@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useDialogFocusReturn } from '@/lib/useDialogFocusReturn';
 import { Search, X, ArrowRight } from 'lucide-react';
 import { getVisibleNavItems, type AppView } from '@/lib/navigation';
 import type { PurchaseOrderRecord, Role, RoleScopedDashboardData } from '@/lib/permissions';
@@ -25,6 +26,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   roleScopedData,
   purchaseOrders,
 }) => {
+  const handleCloseAutoFocus = useDialogFocusReturn(isOpen);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -83,7 +85,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="modal-overlay" />
-        <Dialog.Content className="modal-viewport modal-viewport--center modal-viewport--sm px-4 pt-20 sm:px-6">
+        <Dialog.Content
+          className="modal-viewport modal-viewport--center modal-viewport--sm px-4 pt-20 sm:px-6"
+          onCloseAutoFocus={handleCloseAutoFocus}
+        >
           <Dialog.Title className="sr-only">Quick navigation search</Dialog.Title>
           <Dialog.Description className="sr-only">
             Search and jump to an AccuStandard screen permitted for your role.

@@ -46,11 +46,13 @@ import {
 } from '@/lib/navigation';
 import {
   canApproveApprovalStage,
+  canRejectApprovalStage,
   DEFAULT_ROLE,
   type Role,
   type ApprovalStage,
   selectRoleScopedDashboardData,
 } from '@/lib/permissions';
+import { focusPageTitle } from '@/lib/focus';
 import {
   getApprovals,
   getAuditLogs,
@@ -110,20 +112,24 @@ function WorkspaceLoadingFallback() {
 }
 
 export default function Home() {
+  const [screenTitle, setScreenTitle] = useState<string | null>(null);
+
   return (
-    <Suspense fallback={<WorkspaceLoadingFallback />}>
-      <WorkspaceContent />
-    </Suspense>
+    <>
+      <title>{screenTitle ? `${screenTitle} | AccuStandard ERP` : 'AccuStandard ERP'}</title>
+      <Suspense fallback={<WorkspaceLoadingFallback />}>
+        <WorkspaceContent onScreenTitleChange={setScreenTitle} />
+      </Suspense>
+    </>
   );
 }
 
-function WorkspaceContent() {
+function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title: string) => void }) {
   const { resetDemoData } = useDemoStore();
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
   const [viewAsRole, setViewAsRole] = useState<Role>(DEFAULT_ROLE);
   const { notifications, notify: showNotification, dismiss: dismissNotification } = useNotificationQueue();
-  const mainRef = useRef<HTMLElement>(null);
   const shouldFocusHeadingRef = useRef(false);
 
   const rawViewParam = searchParams.get('view');
@@ -142,18 +148,22 @@ function WorkspaceContent() {
   }, [activeView, pathname, rawViewParam, requestedView, viewAsRole]);
 
   useEffect(() => {
-    document.title = `${getViewTitle(activeView)} | AccuStandard ERP`;
-  }, [activeView]);
+    onScreenTitleChange(getViewTitle(activeView));
+  }, [activeView, onScreenTitleChange]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      shouldFocusHeadingRef.current = true;
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     if (!shouldFocusHeadingRef.current) return;
     shouldFocusHeadingRef.current = false;
     window.requestAnimationFrame(() => {
-      const heading = mainRef.current?.querySelector<HTMLElement>('h1, h2');
-      if (heading) {
-        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
-        heading.focus({ preventScroll: false });
-      }
+      focusPageTitle();
     });
   }, [activeView]);
 
@@ -938,7 +948,7 @@ function WorkspaceContent() {
   const handleRejectItem = async (id: string, stage: ApprovalStage): Promise<boolean> => {
     const target = approvalsList.find((item) => item.id === id);
     if (!target) return false;
-    if (!canApproveApprovalStage(viewAsRole, stage, target)) {
+    if (!canRejectApprovalStage(viewAsRole, stage, target)) {
       showNotification({ severity: 'info', title: 'Access restricted', message: `Role [${viewAsRole}] cannot reject at the ${stage.toUpperCase()} stage.` });
       return false;
     }
@@ -1140,7 +1150,6 @@ function WorkspaceContent() {
 
         {/* Feature Module Workspace Container */}
         <main
-          ref={mainRef}
           id="main-content"
           aria-label="Enterprise Operations Workspace"
           aria-busy={isHydrating}

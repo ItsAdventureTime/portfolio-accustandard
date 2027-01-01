@@ -9,8 +9,10 @@ import {
 } from 'lucide-react';
 import { AccessibleModal } from '@/components/common/AccessibleModal';
 import { selectReceivablePurchaseOrders } from '@/lib/navigation';
+import { useDecisionFocus } from '@/lib/useDecisionFocus';
 import {
   canApproveApprovalStage,
+  canRejectApprovalStage,
   getNextApprovalStage,
   type ApprovalRecord,
   type ApprovalStage,
@@ -86,9 +88,11 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
   const [busyApprovalId, setBusyApprovalId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<{
     approvalId: string;
+    rowId: string;
     poNumber: string;
     stage: ApprovalStage;
   } | null>(null);
+  const { isLocked, finishDecision, failDecision } = useDecisionFocus(busyApprovalId !== null);
 
   const canReceive = RECEIVE_ROLES.has(viewAsRole);
   const canInvoiceOrMatch = INVOICE_ROLES.has(viewAsRole);
@@ -177,8 +181,8 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
   const effectiveExpandedId = useMemo(() => {
     if (filteredAndSorted.length === 0) return null;
     if (expandedId === '__none__') return null;
-    if (expandedId && filteredAndSorted.some((row) => row.id === expandedId)) {
-      return expandedId;
+    if (expandedId) {
+      return filteredAndSorted.some((row) => row.id === expandedId) ? expandedId : null;
     }
     return filteredAndSorted[0].id;
   }, [expandedId, filteredAndSorted]);
@@ -202,11 +206,24 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
     }
   };
 
-  const handleApprove = async (approvalId: string, stage: ApprovalStage) => {
-    if (busyApprovalId) return;
+  // Keep the decided order selected. If a filter hides it, no other order opens.
+  const settleDecision = (rowId: string) => {
+    setExpandedId(rowId);
+    finishDecision([rowId, ...filteredAndSorted.map((row) => row.id)]);
+  };
+
+  const handleApprove = async (
+    approvalId: string,
+    rowId: string,
+    stage: ApprovalStage,
+    trigger: HTMLElement,
+  ) => {
+    if (busyApprovalId || isLocked()) return;
     setBusyApprovalId(approvalId);
     try {
-      await onApproveItem(approvalId, stage);
+      const ok = await onApproveItem(approvalId, stage);
+      if (ok) settleDecision(rowId);
+      else failDecision(trigger);
     } finally {
       setBusyApprovalId(null);
     }
@@ -216,8 +233,9 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
     if (!rejectTarget || busyApprovalId) return;
     setBusyApprovalId(rejectTarget.approvalId);
     try {
-      await onRejectItem(rejectTarget.approvalId, rejectTarget.stage);
+      const ok = await onRejectItem(rejectTarget.approvalId, rejectTarget.stage);
       setRejectTarget(null);
+      if (ok) settleDecision(rejectTarget.rowId);
     } finally {
       setBusyApprovalId(null);
     }
@@ -256,7 +274,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
         <button
           type="button"
           onClick={() => setExpandedId(row.id)}
-          className="min-h-0 bg-transparent p-0 font-semibold text-brand-blue underline underline-offset-4"
+          className="min-h-0 bg-transparent p-0 text-left font-semibold text-brand-blue underline underline-offset-4"
         >
           Review
         </button>
@@ -267,7 +285,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
         <button
           type="button"
           onClick={() => onOpenReceivingModal(row.id)}
-          className="min-h-0 bg-transparent p-0 font-semibold text-brand-blue underline underline-offset-4"
+          className="min-h-0 bg-transparent p-0 text-left font-semibold text-brand-blue underline underline-offset-4"
         >
           Receive
         </button>
@@ -278,7 +296,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
         <button
           type="button"
           onClick={() => onOpenVendorInvoiceModal(row.po)}
-          className="min-h-0 bg-transparent p-0 font-semibold text-brand-blue underline underline-offset-4"
+          className="min-h-0 bg-transparent p-0 text-left font-semibold text-brand-blue underline underline-offset-4"
         >
           Record invoice
         </button>
@@ -289,7 +307,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
         <button
           type="button"
           onClick={() => onOpenThreeWayMatchModal(row.po)}
-          className="min-h-0 bg-transparent p-0 font-semibold text-brand-blue underline underline-offset-4"
+          className="min-h-0 bg-transparent p-0 text-left font-semibold text-brand-blue underline underline-offset-4"
         >
           Match invoice
         </button>
@@ -304,27 +322,27 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
   const renderRowDetailAction = (row: (typeof enrichedOrders)[number]) => {
     if (row.canActOnApproval && row.approval?.id && row.nextApprovalStage) {
       const approvalId = String(row.approval.id);
+      const stage = row.nextApprovalStage;
       const isBusy = busyApprovalId === approvalId;
       return (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
+          {canRejectApprovalStage(viewAsRole, stage, row.approval) && (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => {
+                if (busyApprovalId || isLocked()) return;
+                setRejectTarget({ approvalId, rowId: row.id, poNumber: row.poNumber, stage });
+              }}
+              className="lh-btn-secondary"
+            >
+              Reject
+            </button>
+          )}
           <button
             type="button"
             disabled={isBusy}
-            onClick={() =>
-              setRejectTarget({
-                approvalId,
-                poNumber: row.poNumber,
-                stage: row.nextApprovalStage!,
-              })
-            }
-            className="lh-btn-secondary"
-          >
-            Reject
-          </button>
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => void handleApprove(approvalId, row.nextApprovalStage!)}
+            onClick={(event) => void handleApprove(approvalId, row.id, stage, event.currentTarget)}
             className="lh-btn-primary"
           >
             {isBusy ? 'Saving…' : 'Approve PO'}
@@ -399,7 +417,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
           </div>
         ) : (
           <>
-            <div className="lh-table-frame hidden md:block">
+            <div className="lh-table-frame hidden lg:block">
               <table className="lh-table">
                 <caption className="sr-only">Approved purchase orders ready to receive</caption>
                 <thead>
@@ -423,7 +441,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
                           {row.poNumber}
                         </td>
                         <td>{row.vendorName}</td>
-                        <td className="max-w-[260px] truncate">{row.itemDescription}</td>
+                        <td className="min-[1440px]:max-w-[260px] min-[1440px]:truncate">{row.itemDescription}</td>
                         <td className="whitespace-nowrap text-right tabular-nums">{row.poQty}</td>
                         <td className="whitespace-nowrap text-right tabular-nums">{row.rrQtyReceived}</td>
                         <td className="whitespace-nowrap text-right font-semibold tabular-nums">{remaining}</td>
@@ -435,7 +453,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
                             <button
                               type="button"
                               onClick={() => onOpenReceivingModal(row.id)}
-                              className="min-h-0 bg-transparent p-0 font-semibold text-brand-blue underline underline-offset-4"
+                              className="min-h-0 bg-transparent p-0 text-left font-semibold text-brand-blue underline underline-offset-4"
                             >
                               Receive
                             </button>
@@ -450,7 +468,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
               </table>
             </div>
 
-            <div className="space-y-3.5 md:hidden">
+            <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-2 lg:hidden">
               {receivableOrders.map((row) => {
                 const remaining = Math.max(0, row.poQty - row.rrQtyReceived);
                 return (
@@ -589,15 +607,15 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
         </div>
       ) : (
         <>
-          {/* Desktop table (>= 768px) */}
-          <div className="lh-table-frame hidden md:block">
+          {/* Table (from 1024px) */}
+          <div className="lh-table-frame hidden lg:block">
             <table className="lh-table">
               <caption className="sr-only">Purchase orders</caption>
               <thead>
                 <tr>
                   {renderSortHeader('poNumber', 'PO number')}
                   {renderSortHeader('vendor', 'Vendor')}
-                  <th scope="col">Item</th>
+                  <th scope="col" className="hidden min-[1440px]:table-cell">Item</th>
                   {renderSortHeader('ordered', 'Ordered')}
                   <th scope="col" className="text-right">Received</th>
                   {renderSortHeader('amount', 'Amount', true)}
@@ -616,6 +634,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
                       <tr className={isExpanded ? 'lh-row-selected' : undefined}>
                         <td className="whitespace-nowrap">
                           <button
+                            data-record-focus={row.id}
                             type="button"
                             aria-expanded={isExpanded}
                             aria-controls={detailId}
@@ -630,8 +649,8 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
                             <span>{row.poNumber}</span>
                           </button>
                         </td>
-                        <td className="whitespace-nowrap">{row.vendorName}</td>
-                        <td className="max-w-[230px] truncate">{row.itemDescription}</td>
+                        <td className="min-[1440px]:whitespace-nowrap">{row.vendorName}</td>
+                        <td className="hidden max-w-[230px] truncate min-[1440px]:table-cell">{row.itemDescription}</td>
                         <td className="whitespace-nowrap">{row.orderedDate}</td>
                         <td className="whitespace-nowrap text-right tabular-nums">
                           {row.rrQtyReceived} of {row.poQty}
@@ -639,15 +658,22 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
                         <td className="whitespace-nowrap text-right font-semibold tabular-nums">
                           {formatPeso(row.totalAmount)}
                         </td>
-                        <td className={`whitespace-nowrap font-semibold ${toneClass(row.wf.tone)}`}>
+                        <td className={`font-semibold min-[1440px]:whitespace-nowrap ${toneClass(row.wf.tone)}`}>
                           {row.wf.label}
                         </td>
-                        <td className="whitespace-nowrap">{renderNextStepCell(row)}</td>
+                        <td className="min-[1440px]:whitespace-nowrap">{renderNextStepCell(row)}</td>
                       </tr>
                       {isExpanded && (
                         <tr id={detailId} className="lh-row-detail">
                           <td colSpan={8}>
-                            <div className="grid grid-cols-1 items-end gap-5 lg:grid-cols-[1fr_1fr_1fr_1.2fr_auto]">
+                            <div
+                              className="lh-detail"
+                              style={{ '--detail-columns': '1fr 1fr 1fr 1.2fr auto' } as React.CSSProperties}
+                            >
+                              <div className="min-[1440px]:hidden">
+                                <p className="text-[13px] text-ink-muted">Item</p>
+                                <p className="font-semibold text-ink">{row.itemDescription}</p>
+                              </div>
                               <div>
                                 <p className="text-[13px] text-ink-muted">SKU and class</p>
                                 <p className="font-semibold text-ink">{skuAndClass}</p>
@@ -666,7 +692,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
                                   {describeApprovalSummary(row.approval)}
                                 </p>
                               </div>
-                              <div>{renderRowDetailAction(row)}</div>
+                              <div className="lh-detail-actions">{renderRowDetailAction(row)}</div>
                             </div>
                           </td>
                         </tr>
@@ -678,15 +704,15 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
             </table>
           </div>
 
-          {/* Mobile cards (< 768px) */}
-          <div className="space-y-3.5 md:hidden">
+          {/* Cards (below 1024px) */}
+          <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-2 lg:hidden">
             {filteredAndSorted.map((row) => {
               const skuAndClass = [row.sku, row.itemClass].filter(Boolean).join(', ') || 'Not recorded';
               const actionEl = renderRowDetailAction(row);
               return (
                 <article key={row.id} className="border border-brand-navy bg-canvas">
                   <div className="flex items-center justify-between bg-brand-navy px-3.5 py-2.5 text-[15px] font-semibold text-white">
-                    <span>{row.poNumber}</span>
+                    <span data-record-focus={row.id} tabIndex={-1}>{row.poNumber}</span>
                     <span>{row.orderedDate}</span>
                   </div>
                   <div className="p-3.5 text-[15px]">

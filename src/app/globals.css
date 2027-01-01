@@ -472,6 +472,17 @@ button:disabled,
   vertical-align: middle;
 }
 
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .lh-table thead th,
+  .lh-table tbody td {
+    padding-inline: 10px;
+  }
+
+  .lh-table tbody td {
+    padding-block: 7px;
+  }
+}
+
 .lh-table tbody tr:last-child td {
   border-bottom: 0;
 }
@@ -483,9 +494,29 @@ button:disabled,
 
 .lh-table tbody tr.lh-row-detail td {
   height: auto;
-  padding: 6px 14px 18px;
+  padding-block: 6px 18px;
   background: var(--color-selected);
   border-bottom: 1px solid var(--color-line);
+}
+
+/* Details wrap on narrow screens; wide screens line them up in columns. */
+.lh-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 28px;
+}
+
+.lh-detail-actions {
+  margin-inline-start: auto;
+}
+
+@media (min-width: 1440px) {
+  .lh-detail {
+    display: grid;
+    grid-template-columns: var(--detail-columns);
+    gap: 20px;
+  }
 }
 
 .lh-btn-primary {

@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, PackageCheck, X } from 'lucide-react';
 import { WorkflowStepper } from '@/components/common/WorkflowStepper';
 import { AccessibleModal } from '@/components/common/AccessibleModal';
 import { selectReceivablePurchaseOrders } from '@/lib/navigation';
+
+const SECOND_CLICK_WINDOW_MS = 600;
 
 interface ReceivingReportModalProps {
   isOpen: boolean;
@@ -34,6 +36,9 @@ export const ReceivingReportModal: React.FC<ReceivingReportModalProps> = ({
   const [notes, setNotes] = useState('');
   const [hardBlockError, setHardBlockError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const readyAtRef = useRef(0);
+  const stepMovedRef = useRef(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -49,6 +54,12 @@ export const ReceivingReportModal: React.FC<ReceivingReportModalProps> = ({
     );
   }, [initialPoId, isOpen, receivablePOs]);
 
+  useEffect(() => {
+    if (!stepMovedRef.current) return;
+    stepMovedRef.current = false;
+    formRef.current?.querySelector<HTMLElement>('[data-step-focus]')?.focus();
+  }, [step]);
+
   if (!isOpen) return null;
 
   const selectedPO =
@@ -63,6 +74,13 @@ export const ReceivingReportModal: React.FC<ReceivingReportModalProps> = ({
   });
   const referencePreview = selectedPO ? `RR-${selectedPO.poNumber}` : 'RR-NEW';
 
+  // The buttons of two steps share one place, so a second click must not count there.
+  const goToStep = (nextStep: number) => {
+    readyAtRef.current = performance.now() + SECOND_CLICK_WINDOW_MS;
+    stepMovedRef.current = true;
+    setStep(nextStep);
+  };
+
   const handleNext = () => {
     if (step === 1 && !selectedPO) return;
     if (step === 2 && (receivedQty < 1 || receivedQty > maxAllowed)) {
@@ -72,19 +90,23 @@ export const ReceivingReportModal: React.FC<ReceivingReportModalProps> = ({
       return;
     }
     setHardBlockError(null);
-    setStep((current) => Math.min(3, current + 1));
+    goToStep(step + 1);
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!selectedPO) return;
+    if (!selectedPO || performance.now() < readyAtRef.current) return;
+    if (step < 3) {
+      handleNext();
+      return;
+    }
     if (Number(selectedPO.rrQtyReceived || 0) + Number(receivedQty) > Number(selectedPO.poQty)) {
       setHardBlockError(
         `You cannot receive ${receivedQty} units. Total would reach ${
           Number(selectedPO.rrQtyReceived || 0) + Number(receivedQty)
         }, exceeding the approved PO quantity of ${selectedPO.poQty} units.`,
       );
-      setStep(2);
+      goToStep(2);
       return;
     }
     setHardBlockError(null);
@@ -188,12 +210,13 @@ export const ReceivingReportModal: React.FC<ReceivingReportModalProps> = ({
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-5">
               {step === 1 && (
                 <div className="space-y-4">
                   <label className="block space-y-1.5 text-xs font-semibold text-ink">
                     <span>Approved purchase order</span>
                     <select
+                      data-step-focus
                       value={selectedPO ? String(selectedPO.id) : ''}
                       onChange={(event) => {
                         setSelectedPoId(event.target.value);
@@ -269,6 +292,7 @@ export const ReceivingReportModal: React.FC<ReceivingReportModalProps> = ({
                     <label className="space-y-1.5 text-xs font-semibold text-ink">
                       <span>Quantity received</span>
                       <input
+                        data-step-focus
                         type="number"
                         min="1"
                         max={maxAllowed > 0 ? maxAllowed : 1}
@@ -321,7 +345,13 @@ export const ReceivingReportModal: React.FC<ReceivingReportModalProps> = ({
 
               {step === 3 && selectedPO && (
                 <div className="border border-line bg-canvas-tint p-4">
-                  <p className="text-xs font-semibold text-ink-muted">Review goods receipt</p>
+                  <p
+                    data-step-focus
+                    tabIndex={-1}
+                    className="text-xs font-semibold text-ink-muted focus:outline-none"
+                  >
+                    Review goods receipt
+                  </p>
                   <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                     <div>
                       <dt className="text-xs text-ink-muted">Purchase order</dt>
@@ -353,7 +383,7 @@ export const ReceivingReportModal: React.FC<ReceivingReportModalProps> = ({
               <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
                 <button
                   type="button"
-                  onClick={step === 1 ? onClose : () => setStep((current) => current - 1)}
+                  onClick={step === 1 ? onClose : () => goToStep(step - 1)}
                   className="lh-btn-secondary"
                 >
                   {step === 1 ? (
@@ -366,12 +396,13 @@ export const ReceivingReportModal: React.FC<ReceivingReportModalProps> = ({
                   )}
                 </button>
                 {step < 3 ? (
-                  <button type="button" onClick={handleNext} className="lh-btn-primary">
+                  <button key="continue" type="submit" className="lh-btn-primary">
                     <span>Continue</span>
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 ) : (
                   <button
+                    key="confirm"
                     type="submit"
                     disabled={isSubmitting}
                     aria-busy={isSubmitting}

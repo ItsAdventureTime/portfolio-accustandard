@@ -13,10 +13,7 @@ const archivo = localFont({
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: 'AccuStandard ERP Dashboard',
-    template: '%s | AccuStandard ERP',
-  },
+  // The title depends on the open screen, so `page.tsx` renders it.
   description:
     'Control-first operations, inventory, purchasing, and finance workspace for AccuStandard Medical and Diagnostic Supplies Corporation.',
   applicationName: 'AccuStandard ERP',

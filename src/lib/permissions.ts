@@ -157,6 +157,10 @@ export const canApproveApprovalStage = (role: string, stage: ApprovalStage, item
   return ['Admin', 'Board Chairman'].includes(normalizeRole(role)) && item.type !== 'Sales Quotation';
 };
 
+/** The server refuses a rejection from Admin, so the screens do not offer it. */
+export const canRejectApprovalStage = (role: string, stage: ApprovalStage, item: ApprovalRecord): boolean =>
+  normalizeRole(role) !== 'Admin' && canApproveApprovalStage(role, stage, item);
+
 export const selectPendingApprovals = <T extends ApprovalRecord>(
   approvals: readonly T[],
   role: string,

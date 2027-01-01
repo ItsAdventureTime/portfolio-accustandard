@@ -2,6 +2,7 @@
 
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useDialogFocusReturn } from '@/lib/useDialogFocusReturn';
 import {
   X,
   Search,
@@ -69,6 +70,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
   purchaseOrders,
   pathname,
 }) => {
+  const handleCloseAutoFocus = useDialogFocusReturn(isOpen);
   const canOpenAdmin = canUseOperation(viewAsRole, 'admin');
   const groups = getNavigationGroups(viewAsRole, roleScopedData, purchaseOrders);
 
@@ -109,7 +111,10 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
     <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="modal-overlay" />
-        <Dialog.Content className="modal-viewport modal-viewport--sheet modal-viewport--md p-0">
+        <Dialog.Content
+          className="modal-viewport modal-viewport--sheet modal-viewport--md p-0"
+          onCloseAutoFocus={handleCloseAutoFocus}
+        >
           <Dialog.Title className="sr-only">Navigation menu</Dialog.Title>
           <Dialog.Description className="sr-only">
             Choose a workspace screen, switch demo role, or open a tool.

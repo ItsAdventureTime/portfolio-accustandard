@@ -2,6 +2,7 @@
 
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useDialogFocusReturn } from '@/lib/useDialogFocusReturn';
 
 export type AccessibleModalVariant = 'center' | 'sheet' | 'fullscreen';
 export type AccessibleModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
@@ -38,6 +39,7 @@ export const AccessibleModal: React.FC<AccessibleModalProps> = ({
   showCloseButton = false,
   closeLabel = 'Close dialog',
 }) => {
+  const handleCloseAutoFocus = useDialogFocusReturn(isOpen);
   const viewportClassName = [
     'modal-viewport',
     `modal-viewport--${variant}`,
@@ -49,7 +51,11 @@ export const AccessibleModal: React.FC<AccessibleModalProps> = ({
     <Dialog.Root open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="modal-overlay" />
-        <Dialog.Content role={dialogRole} className={viewportClassName}>
+        <Dialog.Content
+          role={dialogRole}
+          className={viewportClassName}
+          onCloseAutoFocus={handleCloseAutoFocus}
+        >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           {description && <Dialog.Description className="sr-only">{description}</Dialog.Description>}
           {showCloseButton && (

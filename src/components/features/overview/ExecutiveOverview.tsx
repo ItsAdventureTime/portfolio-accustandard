@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { AccessibleModal } from '@/components/common/AccessibleModal';
 import {
@@ -9,8 +9,10 @@ import {
   selectReceivablePurchaseOrders,
   type AppView,
 } from '@/lib/navigation';
+import { useDecisionFocus } from '@/lib/useDecisionFocus';
 import {
   canApproveApprovalStage,
+  canRejectApprovalStage,
   canUseOperation,
   getNextApprovalStage,
   type ApprovalRecord,
@@ -128,12 +130,11 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   onOpenQBOQueue,
 }) => {
   const hasApprovalRole = !ROLES_WITHOUT_APPROVAL_STAGE.has(viewAsRole);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const rowButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [busyApprovalId, setBusyApprovalId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<EnrichedApproval | null>(null);
+  const { isLocked, finishDecision, failDecision } = useDecisionFocus(busyApprovalId !== null);
 
   const enrichedApprovals = useMemo<EnrichedApproval[]>(() => {
     const rows: EnrichedApproval[] = [];
@@ -336,28 +337,27 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   const openInvoiceCount = canAccessView(viewAsRole, 'soa') ? roleScopedData.openReceivables.length : 0;
   const qboCount = canUseOperation(viewAsRole, 'qbo') ? roleScopedData.queuedQboItems.length : 0;
 
-  const moveFocusAfterDecision = (completedId: string) => {
-    const remaining = enrichedApprovals.filter((item) => item.id !== completedId);
-    const nextRow = remaining[0] ?? null;
-    window.requestAnimationFrame(() => {
-      if (nextRow) {
-        setExpandedId(nextRow.id);
-        const button = rowButtonRefs.current[nextRow.id];
-        if (button) {
-          button.focus();
-          return;
-        }
-      }
-      titleRef.current?.focus();
-    });
+  const canReject = (row: EnrichedApproval) =>
+    canRejectApprovalStage(viewAsRole, row.nextStage, row.approval);
+
+  const openReject = (row: EnrichedApproval) => {
+    if (busyApprovalId || isLocked()) return;
+    setRejectTarget(row);
   };
 
-  const handleApprove = async (row: EnrichedApproval) => {
-    if (busyApprovalId) return;
+  // Keep every row closed after a decision, so no new button lands under the pointer.
+  const settleDecision = (decidedId: string) => {
+    setExpandedId('__none__');
+    finishDecision([decidedId, ...enrichedApprovals.map((item) => item.id)]);
+  };
+
+  const handleApprove = async (row: EnrichedApproval, trigger: HTMLElement) => {
+    if (busyApprovalId || isLocked()) return;
     setBusyApprovalId(row.id);
     try {
       const ok = await onApproveItem(row.id, row.nextStage);
-      if (ok) moveFocusAfterDecision(row.id);
+      if (ok) settleDecision(row.id);
+      else failDecision(trigger);
     } finally {
       setBusyApprovalId(null);
     }
@@ -370,7 +370,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
     try {
       const ok = await onRejectItem(target.id, target.nextStage);
       setRejectTarget(null);
-      if (ok) moveFocusAfterDecision(target.id);
+      if (ok) settleDecision(target.id);
     } finally {
       setBusyApprovalId(null);
     }
@@ -389,7 +389,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
       {/* Page header + right-side quick counts */}
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 ref={titleRef} tabIndex={-1} className="lh-page-title focus:outline-none">
+          <h1 tabIndex={-1} className="lh-page-title focus:outline-none">
             {hasApprovalRole ? 'For your approval' : 'Your work'}
           </h1>
           {hasApprovalRole ? (
@@ -452,10 +452,10 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
         )}
       </div>
 
-      {/* Approval table (desktop >= 768px) and cards (mobile < 768px) */}
+      {/* Approval table (from 1024px) and cards (below 1024px) */}
       {hasApprovalRole && enrichedApprovals.length > 0 && (
         <section aria-label="Documents waiting for your approval">
-          <div className="lh-table-frame hidden md:block">
+          <div className="lh-table-frame hidden lg:block">
             <table className="lh-table">
               <caption className="sr-only">Documents waiting for your approval</caption>
               <thead>
@@ -463,11 +463,11 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                   <th scope="col">Document</th>
                   <th scope="col">Supplier or payee</th>
                   <th scope="col" className="text-right">Amount</th>
-                  <th scope="col">Prepared</th>
+                  <th scope="col" className="hidden min-[1440px]:table-cell">Prepared</th>
                   <th scope="col">Reviewed</th>
                   <th scope="col">General Manager</th>
                   <th scope="col">Board</th>
-                  <th scope="col">Submitted</th>
+                  <th scope="col" className="hidden min-[1440px]:table-cell">Submitted</th>
                 </tr>
               </thead>
               <tbody>
@@ -484,9 +484,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                       <tr className={isExpanded ? 'lh-row-selected' : undefined}>
                         <td className="whitespace-nowrap">
                           <button
-                            ref={(el) => {
-                              rowButtonRefs.current[row.id] = el;
-                            }}
+                            data-record-focus={row.id}
                             type="button"
                             aria-expanded={isExpanded}
                             aria-controls={detailId}
@@ -505,7 +503,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                         <td className="whitespace-nowrap text-right font-semibold tabular-nums">
                           {formatPeso(row.amount)}
                         </td>
-                        <td className="whitespace-nowrap text-[13px]">
+                        <td className="hidden whitespace-nowrap text-[13px] min-[1440px]:table-cell">
                           <span className="inline-flex items-center gap-1">
                             <Check className="h-4 w-4 shrink-0 text-done" aria-hidden="true" />
                             <span>{row.maker}</span>
@@ -514,12 +512,15 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                         <td>{renderStageCell(reviewedCell)}</td>
                         <td>{renderStageCell(gmCell)}</td>
                         <td>{renderStageCell(boardCell)}</td>
-                        <td className="whitespace-nowrap">{row.submittedDate}</td>
+                        <td className="hidden whitespace-nowrap min-[1440px]:table-cell">{row.submittedDate}</td>
                       </tr>
                       {isExpanded && (
                         <tr id={detailId} className="lh-row-detail">
                           <td colSpan={8}>
-                            <div className="grid grid-cols-1 items-end gap-5 lg:grid-cols-[1.25fr_1fr_1fr_auto]">
+                            <div
+                              className="lh-detail"
+                              style={{ '--detail-columns': '1.25fr 1fr 1fr auto' } as React.CSSProperties}
+                            >
                               <div>
                                 <p className="text-[13px] text-ink-muted">{row.detailPrimaryLabel}</p>
                                 <p className="font-semibold text-ink">{row.detailPrimaryValue}</p>
@@ -541,19 +542,29 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                                 <p className="text-[13px] text-ink-muted">{row.detailSecondaryLabel}</p>
                                 <p className="font-semibold text-ink">{row.detailSecondaryValue}</p>
                               </div>
-                              <div className="flex flex-wrap items-center gap-2">
+                              <div className="min-[1440px]:hidden">
+                                <p className="text-[13px] text-ink-muted">Prepared</p>
+                                <p className="font-semibold text-ink">{row.maker}</p>
+                              </div>
+                              <div className="min-[1440px]:hidden">
+                                <p className="text-[13px] text-ink-muted">Submitted</p>
+                                <p className="font-semibold text-ink">{row.submittedDate}</p>
+                              </div>
+                              <div className="lh-detail-actions flex items-center gap-2">
+                                {canReject(row) && (
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => openReject(row)}
+                                    className="lh-btn-secondary"
+                                  >
+                                    Reject
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   disabled={isBusy}
-                                  onClick={() => setRejectTarget(row)}
-                                  className="lh-btn-secondary"
-                                >
-                                  Reject
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => void handleApprove(row)}
+                                  onClick={(event) => void handleApprove(row, event.currentTarget)}
                                   className="lh-btn-primary"
                                 >
                                   {isBusy ? 'Saving…' : getApproveActionLabel(row.type)}
@@ -570,8 +581,8 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
             </table>
           </div>
 
-          {/* Mobile cards (< 768px) */}
-          <div className="space-y-3.5 md:hidden">
+          {/* Cards (below 1024px) */}
+          <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-2 lg:hidden">
             {enrichedApprovals.map((row) => {
               const isBusy = busyApprovalId === row.id;
               const reviewedCell = describeApprovalStageCell('reviewer', row.approval, viewAsRole);
@@ -580,7 +591,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               return (
                 <article key={row.id} className="border border-brand-navy bg-canvas">
                   <div className="flex items-center justify-between bg-brand-navy px-3.5 py-2.5 text-[15px] font-semibold text-white">
-                    <span>{row.qrn}</span>
+                    <span data-record-focus={row.id} tabIndex={-1}>{row.qrn}</span>
                     <span>{row.submittedDate}</span>
                   </div>
                   <div className="p-3.5 text-[15px]">
@@ -612,18 +623,20 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                     </dl>
                   </div>
                   <div className="flex gap-2.5 border-t border-line p-3">
+                    {canReject(row) && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => openReject(row)}
+                        className="lh-btn-secondary min-h-[44px] px-4"
+                      >
+                        Reject
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={isBusy}
-                      onClick={() => setRejectTarget(row)}
-                      className="lh-btn-secondary min-h-[44px] px-4"
-                    >
-                      Reject
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void handleApprove(row)}
+                      onClick={(event) => void handleApprove(row, event.currentTarget)}
                       className="lh-btn-primary min-h-[44px] flex-1"
                     >
                       {isBusy ? 'Saving…' : getApproveActionLabel(row.type)}
@@ -642,7 +655,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
           <h2 id="other-tasks-heading" className="lh-section-title">
             Your other tasks
           </h2>
-          <div className="lh-table-frame hidden md:block">
+          <div className="lh-table-frame hidden lg:block">
             <table className="lh-table">
               <caption className="sr-only">Other documents assigned to your role</caption>
               <thead>
@@ -667,7 +680,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                       </a>
                     </td>
                     <td>{row.counterparty}</td>
-                    <td className="max-w-[300px] truncate">{row.item}</td>
+                    <td className="min-[1440px]:max-w-[300px] min-[1440px]:truncate">{row.item}</td>
                     <td className="whitespace-nowrap text-right font-semibold tabular-nums">
                       {formatPeso(row.amount)}
                     </td>
@@ -685,7 +698,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
               </tbody>
             </table>
           </div>
-          <div className="space-y-3 md:hidden">
+          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:hidden">
             {otherTasks.map((row) => (
               <article key={row.key} className="border border-brand-navy bg-canvas">
                 <div className="flex items-center justify-between bg-brand-navy px-3.5 py-2 text-[15px] font-semibold text-white">
@@ -717,7 +730,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
           <h2 id="in-progress-heading" className="lh-section-title">
             In progress with others
           </h2>
-          <div className="lh-table-frame hidden md:block">
+          <div className="lh-table-frame hidden lg:block">
             <table className="lh-table">
               <caption className="sr-only">Unfinished documents currently with other roles</caption>
               <thead>
@@ -743,18 +756,18 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                       </a>
                     </td>
                     <td>{row.counterparty}</td>
-                    <td className="max-w-[300px] truncate">{row.item}</td>
+                    <td className="min-[1440px]:max-w-[300px] min-[1440px]:truncate">{row.item}</td>
                     <td className="whitespace-nowrap text-right font-semibold tabular-nums">
                       {formatPeso(row.amount)}
                     </td>
-                    <td className="whitespace-nowrap">{row.nextStep}</td>
-                    <td className="whitespace-nowrap">{row.withRole}</td>
+                    <td className="min-[1440px]:whitespace-nowrap">{row.nextStep}</td>
+                    <td className="min-[1440px]:whitespace-nowrap">{row.withRole}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="space-y-3 md:hidden">
+          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 lg:hidden">
             {inProgressWithOthers.map((row) => (
               <article key={row.key} className="border border-brand-navy bg-canvas">
                 <div className="flex items-center justify-between bg-brand-navy px-3.5 py-2 text-[15px] font-semibold text-white">
