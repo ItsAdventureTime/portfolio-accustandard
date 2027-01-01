@@ -210,6 +210,7 @@ function WorkspaceContent() {
   const [isCreateQuotationOpen, setIsCreateQuotationOpen] = useState(false);
   const [isCreatePOOpen, setIsCreatePOOpen] = useState(false);
   const [isPOReceivingModalOpen, setIsPOReceivingModalOpen] = useState(false);
+  const [receivingPoId, setReceivingPoId] = useState<string | null>(null);
   const [isAddRFPOpen, setIsAddRFPOpen] = useState(false);
 
   // New Handoff Workflow Modals State
@@ -1266,9 +1267,16 @@ function WorkspaceContent() {
 
           {(activeView === 'purchasing' || activeView === 'receiving') && (
             <PurchasingReceiving
+              mode={activeView === 'receiving' ? 'receiving' : 'purchasing'}
               poList={poList}
+              approvalsList={approvalsList}
+              vendorInvoices={vendorInvoices}
+              viewAsRole={viewAsRole}
               onOpenAddPO={() => setIsCreatePOOpen(true)}
-              onOpenReceivingModal={() => setIsPOReceivingModalOpen(true)}
+              onOpenReceivingModal={(poId) => {
+                setReceivingPoId(poId ?? null);
+                setIsPOReceivingModalOpen(true);
+              }}
               onOpenVendorInvoiceModal={(po) => {
                 if (!po) {
                   showNotification({ severity: 'info', title: 'Vendor invoice unavailable', message: 'Select a purchase order first.' });
@@ -1285,6 +1293,8 @@ function WorkspaceContent() {
                 setSelectedPoData(po);
                 setIsThreeWayMatchOpen(true);
               }}
+              onApproveItem={handleApproveItem}
+              onRejectItem={handleRejectItem}
             />
           )}
 
@@ -1328,8 +1338,12 @@ function WorkspaceContent() {
 
       <ReceivingReportModal
         isOpen={isPOReceivingModalOpen}
-        onClose={() => setIsPOReceivingModalOpen(false)}
+        onClose={() => {
+          setIsPOReceivingModalOpen(false);
+          setReceivingPoId(null);
+        }}
         poList={poList}
+        initialPoId={receivingPoId}
         onReceivePO={handleReceivePO}
       />
 
