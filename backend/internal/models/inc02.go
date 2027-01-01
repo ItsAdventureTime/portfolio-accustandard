@@ -11,6 +11,7 @@ type QuotationLine struct {
 	ID          string  `json:"id"`
 	Description string  `json:"description"`
 	Packaging   string  `json:"packaging"`
+	Quantity    int     `json:"quantity"`
 	UnitPrice   float64 `json:"unitPrice"`
 }
 

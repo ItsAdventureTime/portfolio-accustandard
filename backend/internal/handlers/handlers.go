@@ -327,6 +327,7 @@ func RegisterRoutes(r chi.Router) {
 		protected.Post("/approvals/{id}/reject", RejectDocument)
 		protected.Get("/quotations", GetQuotations)
 		protected.Post("/quotations", CreateQuotation)
+		protected.Post("/quotations/{id}/submit", SubmitQuotation)
 		protected.Post("/quotations/{id}/accept", AcceptQuotation)
 		protected.Get("/roi", GetROICalculations)
 		protected.Post("/roi", CalculateROI)
@@ -400,19 +401,33 @@ func buildInventoryRow(s models.InventoryStock, item models.Item, loc models.Loc
 		locName = "Central Depot (PH)"
 	}
 
+	barcode := ""
+	if item.Barcode != nil {
+		barcode = *item.Barcode
+	}
+	serialNo := ""
+	if s.SerialNumber != nil {
+		serialNo = *s.SerialNumber
+	}
+
 	return map[string]interface{}{
-		"id":          s.ID.String(),
-		"sku":         item.SKU,
-		"description": item.Description,
-		"itemClass":   item.ItemClass,
-		"location":    locName,
-		"lotNumber":   lotNo,
-		"expiryDate":  expDate,
-		"onHand":      s.QtyOnHand,
-		"reserved":    s.QtyReserved,
-		"available":   avail,
-		"unit":        item.Unit,
-		"status":      status,
+		"id":           s.ID.String(),
+		"sku":          item.SKU,
+		"barcode":      barcode,
+		"description":  item.Description,
+		"itemClass":    item.ItemClass,
+		"location":     locName,
+		"lotNumber":    lotNo,
+		"serialNumber": serialNo,
+		"expiryDate":   expDate,
+		"onHand":       s.QtyOnHand,
+		"reserved":     s.QtyReserved,
+		"available":    avail,
+		"unit":         item.Unit,
+		"reorderLevel": item.ReorderLevel,
+		"wmaCost":      item.CostPrice,
+		"unitPrice":    item.StandardPrice,
+		"status":       status,
 	}
 }
 
@@ -674,6 +689,11 @@ func ApproveDocument(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
+		if log.DocType == "Sales Quotation" && log.GMStatus == "APPROVED" {
+			if err := advanceSubmittedQuotation(tx, log.QRN, "AWAITING_CLIENT_APPROVAL"); err != nil {
+				return err
+			}
+		}
 		return recordApprovalAudit(tx, actor.Role, "Approved", log)
 	})
 	if txErr != nil {
@@ -727,6 +747,11 @@ func RejectDocument(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
+		if log.DocType == "Sales Quotation" {
+			if err := advanceSubmittedQuotation(tx, log.QRN, "REJECTED"); err != nil {
+				return err
+			}
+		}
 		return recordApprovalAudit(tx, actor.Role, "Rejected", log)
 	})
 	if txErr != nil {
@@ -744,12 +769,40 @@ func RejectDocument(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, log)
 }
 
+// attachStatementDetails copies client and terms onto each row and ages it to today.
+func attachStatementDetails(items []models.SOAItem, statements []models.StatementOfAccount) {
+	byID := make(map[uuid.UUID]models.StatementOfAccount, len(statements))
+	for _, statement := range statements {
+		byID[statement.ID] = statement
+	}
+	for i := range items {
+		if !items[i].SIDate.IsZero() {
+			items[i].AgeDays = max(0, int(time.Since(items[i].SIDate).Hours()/24))
+		}
+		statement, ok := byID[items[i].SOAID]
+		if !ok {
+			continue
+		}
+		items[i].SOANumber = statement.SOANumber
+		items[i].ClientName = statement.ClientName
+		items[i].Terms = statement.Terms
+		items[i].Salesperson = statement.Salesperson
+		items[i].PreparedBy = statement.PreparedBy
+	}
+}
+
 func GetSOA(w http.ResponseWriter, r *http.Request) {
 	var items []models.SOAItem
 	if err := db.DB.Order("si_date asc, id asc").Find(&items).Error; err != nil {
 		respondDBError(w, err)
 		return
 	}
+	var statements []models.StatementOfAccount
+	if err := db.DB.Find(&statements).Error; err != nil {
+		respondDBError(w, err)
+		return
+	}
+	attachStatementDetails(items, statements)
 	respondJSON(w, http.StatusOK, items)
 }
 
@@ -1123,7 +1176,7 @@ func SyncQBOItem(w http.ResponseWriter, r *http.Request) {
 
 func GetAuditLogs(w http.ResponseWriter, r *http.Request) {
 	var logs []models.AuditLog
-	if err := db.DB.Find(&logs).Error; err != nil {
+	if err := db.DB.Order("created_at desc, timestamp desc").Find(&logs).Error; err != nil {
 		respondDBError(w, err)
 		return
 	}

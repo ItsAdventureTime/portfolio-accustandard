@@ -123,6 +123,24 @@ func validateQuotationInput(in quotationInput) error {
 	return nil
 }
 
+// quotationLinesTotal adds quantity times unit price. ok is false when a line has no quantity,
+// so that older clients that send only one price keep the previous total.
+func quotationLinesTotal(items []models.QuotationLine) (total float64, ok bool, err error) {
+	if len(items) == 0 {
+		return 0, false, nil
+	}
+	for _, item := range items {
+		if item.Quantity == 0 {
+			return 0, false, nil
+		}
+		if item.Quantity < 0 || item.UnitPrice <= 0 || !finite(item.UnitPrice) {
+			return 0, false, workflowError{status: http.StatusBadRequest, message: "Every quotation item needs a positive quantity and unit price."}
+		}
+		total += float64(item.Quantity) * roundMoney(item.UnitPrice)
+	}
+	return roundMoney(total), true, nil
+}
+
 func validateQuotationAcceptanceState(q models.Quotation) error {
 	switch q.Status {
 	case "AWAITING_CLIENT_APPROVAL", "PENDING_CLIENT_SIGNATURE", "CLIENT_APPROVAL_PENDING":
@@ -166,6 +184,7 @@ func populateQuotationView(q *models.Quotation) {
 			ID:          "item-1",
 			Description: q.ItemDescription,
 			Packaging:   q.Packaging,
+			Quantity:    q.Quantity,
 			UnitPrice:   q.UnitPrice,
 		}}
 	}
@@ -206,7 +225,7 @@ func CreateQuotation(w http.ResponseWriter, r *http.Request) {
 		qrn = fmt.Sprintf("QTN-2026-%06d", time.Now().UnixNano()%900000+100000)
 	}
 	facility := firstNonEmpty(in.ClientFacility, in.FacilityName)
-	address := firstNonEmpty(in.ClientAddress, in.Address, "Main Hospital Campus, Philippines")
+	address := firstNonEmpty(in.ClientAddress, in.Address, "Philippines")
 	quotationDate := strings.TrimSpace(in.QuotationDate)
 	if quotationDate == "" {
 		quotationDate = time.Now().Format("January 2, 2006")
@@ -217,8 +236,18 @@ func CreateQuotation(w http.ResponseWriter, r *http.Request) {
 			ID:          "item-1",
 			Description: in.ItemDescription,
 			Packaging:   firstNonEmpty(in.Packaging, "1 Unit"),
+			Quantity:    quantity,
 			UnitPrice:   in.UnitPrice,
 		}}
+	}
+	totalPrice := roundMoney(in.UnitPrice * float64(quantity))
+	linesTotal, hasLinesTotal, err := quotationLinesTotal(in.Items)
+	if err != nil {
+		respondWorkflowError(w, err)
+		return
+	}
+	if hasLinesTotal {
+		totalPrice = linesTotal
 	}
 	itemsJSON, err := json.Marshal(items)
 	if err != nil {
@@ -237,7 +266,7 @@ func CreateQuotation(w http.ResponseWriter, r *http.Request) {
 		Packaging:       firstNonEmpty(in.Packaging, "1 Unit"),
 		UnitPrice:       roundMoney(in.UnitPrice),
 		Quantity:        quantity,
-		TotalPrice:      roundMoney(in.UnitPrice * float64(quantity)),
+		TotalPrice:      totalPrice,
 		Status:          "DRAFT",
 		ItemsJSON:       string(itemsJSON),
 	}
@@ -261,6 +290,73 @@ func CreateQuotation(w http.ResponseWriter, r *http.Request) {
 	}
 	populateQuotationView(&quotation)
 	respondJSON(w, http.StatusCreated, quotation)
+}
+
+// quotationPendingApproval marks a quotation that is with Marketing or the General Manager.
+const quotationPendingApproval = "PENDING_APPROVAL"
+
+func validateQuotationSubmission(q models.Quotation) error {
+	if q.Status != "DRAFT" {
+		return workflowError{status: http.StatusConflict, message: fmt.Sprintf("Only a draft can be submitted. Quotation %s is %s.", q.QRN, q.Status)}
+	}
+	if q.TotalPrice <= 0 {
+		return workflowError{status: http.StatusBadRequest, message: "Add a priced item before you submit this quotation."}
+	}
+	return nil
+}
+
+// advanceSubmittedQuotation moves a quotation on once its approval chain has decided.
+func advanceSubmittedQuotation(tx *gorm.DB, qrn, status string) error {
+	return tx.Model(&models.Quotation{}).
+		Where("qrn = ? AND status = ?", qrn, quotationPendingApproval).
+		Update("status", status).Error
+}
+
+// SubmitQuotation sends a draft quotation through the existing Marketing and General Manager stages.
+func SubmitQuotation(w http.ResponseWriter, r *http.Request) {
+	actor, ok := requireRoles(w, r, "Sales", "Marketing", "Admin", "General Manager")
+	if !ok {
+		return
+	}
+	idStr := chi.URLParam(r, "id")
+	var quotation models.Quotation
+	txErr := db.DB.Transaction(func(tx *gorm.DB) error {
+		query := tx.Clauses(clause.Locking{Strength: "UPDATE"})
+		if parsed, err := uuid.Parse(idStr); err == nil {
+			query = query.Where("id = ? OR qrn = ?", parsed, idStr)
+		} else {
+			query = query.Where("qrn = ?", idStr)
+		}
+		if err := query.First(&quotation).Error; err != nil {
+			return err
+		}
+		if err := validateQuotationSubmission(quotation); err != nil {
+			return err
+		}
+		quotation.Status = quotationPendingApproval
+		if err := tx.Save(&quotation).Error; err != nil {
+			return err
+		}
+		if err := tx.Create(&models.ApprovalLog{
+			ID:             uuid.New(),
+			QRN:            quotation.QRN,
+			DocType:        "Sales Quotation",
+			Maker:          actor.Role,
+			ReviewerStatus: "PENDING",
+			GMStatus:       "PENDING",
+			BoardStatus:    "NOT_REQUIRED",
+			TotalAmount:    quotation.TotalPrice,
+		}).Error; err != nil {
+			return err
+		}
+		return writeAuditEntry(tx, actor.Role, fmt.Sprintf("Submitted quotation %s for approval", quotation.QRN))
+	})
+	if txErr != nil {
+		respondWorkflowError(w, txErr)
+		return
+	}
+	populateQuotationView(&quotation)
+	respondJSON(w, http.StatusOK, quotation)
 }
 
 func AcceptQuotation(w http.ResponseWriter, r *http.Request) {
@@ -1186,6 +1282,14 @@ func validateSOARowInput(in soaRowInput) (time.Time, time.Time, int, error) {
 	return siDate, dueDate, ageDays, nil
 }
 
+// soaRowIsDue reports whether the due date has passed. Rows without one fall back to 30 days of age.
+func soaRowIsDue(row models.SOAItem, now time.Time) bool {
+	if row.DueDate.IsZero() {
+		return row.AgeDays > 30
+	}
+	return row.DueDate.Before(now.UTC().Truncate(24 * time.Hour))
+}
+
 func recomputeSOARows(rows []models.SOAItem) ([]models.SOAItem, soaTotals) {
 	updated := make([]models.SOAItem, len(rows))
 	copy(updated, rows)
@@ -1202,7 +1306,7 @@ func recomputeSOARows(rows []models.SOAItem) ([]models.SOAItem, soaTotals) {
 		updated[i].InvoiceBalance = balance
 		running = roundMoney(running + balance)
 		updated[i].RunningBalance = running
-		if updated[i].AgeDays > 30 {
+		if soaRowIsDue(updated[i], time.Now()) {
 			due = roundMoney(due + balance)
 		} else {
 			notDue = roundMoney(notDue + balance)

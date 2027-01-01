@@ -69,8 +69,18 @@ type ReplenishmentItem struct {
 type RFQItem struct {
 	ID                     uuid.UUID  `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
 	RFQNo                  string     `gorm:"unique;not null" json:"rfqNo"`
+	ReceivedDate           string     `gorm:"default:'';not null" json:"receivedDate"`
 	CustomerName           string     `gorm:"not null" json:"customerName"`
 	RequestedBy            string     `gorm:"not null" json:"requestedBy"`
+	FacilityOwnership      string     `gorm:"default:'';not null" json:"facilityOwnership"`
+	InstitutionalCharacter string     `gorm:"default:'';not null" json:"institutionalCharacter"`
+	SetupType              string     `gorm:"default:'';not null" json:"setupType"`
+	CensusAttachmentName   string     `gorm:"column:rtu_census_attachment_name;default:'';not null" json:"rtuCensusAttachmentName"`
+	ExistingMachine        string     `gorm:"default:'';not null" json:"existingMachine"`
+	ExistingSupplier       string     `gorm:"default:'';not null" json:"existingSupplier"`
+	SpecialRequest         string     `gorm:"default:'';not null" json:"specialRequest"`
+	Remarks                string     `gorm:"default:'';not null" json:"remarks"`
+	CurrentStage           string     `gorm:"default:'';not null" json:"currentStage"`
 	CensusPerDay           int        `gorm:"not null" json:"censusPerDay"`
 	LISConnectivity        bool       `gorm:"default:false;not null" json:"lisConnectivity"`
 	ExpectedContractMonths int        `gorm:"not null" json:"expectedContractMonths"`
@@ -119,6 +129,13 @@ type SOAItem struct {
 	AmountPaid     float64   `gorm:"type:numeric(12,2);default:0.00;not null" json:"amountPaid"`
 	InvoiceBalance float64   `gorm:"type:numeric(12,2);not null" json:"invoiceBalance"`
 	RunningBalance float64   `gorm:"type:numeric(12,2);not null" json:"runningBalance"`
+
+	// Statement fields copied onto each row for display.
+	SOANumber   string `gorm:"-" json:"soaNumber"`
+	ClientName  string `gorm:"-" json:"clientName"`
+	Terms       string `gorm:"-" json:"terms"`
+	Salesperson string `gorm:"-" json:"salesperson"`
+	PreparedBy  string `gorm:"-" json:"preparedBy"`
 }
 
 type CollectionPayment struct {
