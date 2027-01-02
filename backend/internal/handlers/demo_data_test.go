@@ -32,10 +32,10 @@ func TestStatementRowsCarryTheirClient(t *testing.T) {
 		{SOAID: second},
 	}
 	attachStatementDetails(rows, []models.StatementOfAccount{
-		{ID: first, SOANumber: "SOA-2026-0301", ClientName: "St. Claire General Hospital", Terms: "30 days"},
-		{ID: second, SOANumber: "SOA-2026-0302", ClientName: "Harborview Diagnostic Laboratory"},
+		{ID: first, SOANumber: "SOA-2026-0301", ClientName: "Santa Amihan Medical Center", Terms: "30 days"},
+		{ID: second, SOANumber: "SOA-2026-0302", ClientName: "Tanglaw-Buhay Diagnostic Laboratory"},
 	})
-	if rows[0].ClientName != "St. Claire General Hospital" || rows[0].Terms != "30 days" || rows[1].SOANumber != "SOA-2026-0302" {
+	if rows[0].ClientName != "Santa Amihan Medical Center" || rows[0].Terms != "30 days" || rows[1].SOANumber != "SOA-2026-0302" {
 		t.Fatalf("rows kept the wrong statement: %+v", rows)
 	}
 	if rows[0].AgeDays < 11 || rows[0].AgeDays > 12 {

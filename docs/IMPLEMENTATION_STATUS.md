@@ -65,6 +65,16 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 - PostgreSQL 19 refuses to start on the PostgreSQL 18 volume, so it uses its own volume.
 - The live release is recorded in the next entry. The rehearsal used a readable password file, because Linux applies file ownership differently from OrbStack.
 
+### 2027-01-02 Philippine sample data
+
+- The fictional people, clients, suppliers, and payees now have Philippine names. New records cover a government district hospital, dengue combo tests, and HBsAg tests. No web search for the invented organization names found a real one.
+- A check of `src/lib/demoData.ts` found no Sunday or national holiday among the document dates. Vendor invoices match their purchase orders, checks match the paid invoices, and every person, client, and supplier is listed.
+- The seed files use `ON CONFLICT DO NOTHING` without a target, so a renamed record no longer clashes with an older row at startup.
+- `npm run seed:check`, `npm run lint`, `npx tsc --noEmit`, `npm run build:demo`, `go vet ./...`, and `go test ./...` with PostgreSQL 19: passed.
+- In a separate Docker engine, the new image started on a database with the earlier records. `POST /api/v1/demo/reset` then replaced them with the new ones.
+- In a browser on the static build: the dashboard, purchase orders, quotations, inventory, statements, and audit log showed the new records. The dashboard fit a width of 390 px.
+- Not run: the live containers. The live database keeps the earlier records until the owner loads the new image and resets the sample data.
+
 ### 2027-01-02 Page not found in the letterhead design
 
 - `src/app/not-found.tsx` replaces the Next.js default page. It shows the logo, a short message, and a link to the dashboard.

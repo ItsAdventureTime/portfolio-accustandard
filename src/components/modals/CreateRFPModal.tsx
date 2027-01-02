@@ -14,7 +14,7 @@ interface CreateRFPModalProps {
 }
 
 // The approval record names the person who asks for the payment.
-const REQUESTERS = ['Hannah Brooks', 'Claire Bennett'];
+const REQUESTERS = ['Liezl Dimaculangan', 'Jocelyn Pangan'];
 
 function PaymentRequestForm({ onClose, rfpList, onSubmitRFP }: Omit<CreateRFPModalProps, 'isOpen'>) {
   const [payee, setPayee] = useState('');

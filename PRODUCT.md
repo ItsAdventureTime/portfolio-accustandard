@@ -11,13 +11,13 @@ web
 Primary users are the staff roles simulated in the demo:
 
 - System Administrator (`Admin`)
-- Arthur Pendelton (`Board Chairman`)
-- Rachel Morgan (`General Manager`)
-- Lauren Mitchell, MLS (`Product Marketing Manager`)
-- Hannah Brooks (`Senior Bookkeeper`) and Claire Bennett (`Accounting Officer`)
-- Daniel Foster (`Purchasing Officer`)
-- Marcus Sullivan (`Warehouse Supervisor`)
-- Ethan Carter (`Senior Sales Officer`) and Nathan Reed (`Account Executive`)
+- Teodoro Manansala (`Board Chairman`)
+- Corazon Abelarde (`General Manager`)
+- Katrina Evangelista, RMT (`Product Marketing Manager`)
+- Liezl Dimaculangan (`Senior Bookkeeper`) and Jocelyn Pangan (`Accounting Officer`)
+- Noel Catacutan (`Purchasing Officer`)
+- Danilo Batungbakal (`Warehouse Supervisor`)
+- Paolo Peñaflor (`Senior Sales Officer`) and Rodel Macaraeg (`Account Executive`)
 
 They work in a medical and diagnostic supply operation in the Philippines. Each role opens the dashboard to review the work its permissions allow: checking inventory, preparing quotations and RFQs, moving approvals through the COSO stages, recording receiving, matching vendor invoices, reconciling statements of account, releasing non-PO payments, or reviewing the audit trail. Secondary users are portfolio reviewers evaluating the demo's control design and workflow fidelity.
 

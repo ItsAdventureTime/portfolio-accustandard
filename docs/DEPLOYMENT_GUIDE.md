@@ -265,7 +265,7 @@ Do not add `-v` unless you want to erase the `postgres_data` volume and reseed f
 
 ### Reset demo data
 
-Admin users can reset the dataset inside the app or by calling `POST /api/v1/demo/reset` with `X-Demo-Role: Admin`. The handler truncates all runtime tables and reloads the canonical seed scripts in one transaction.
+Admin users can reset the dataset inside the app or by calling `POST /api/v1/demo/reset` with `X-Demo-Role: Admin`. The handler truncates all runtime tables and reloads the canonical seed scripts in one transaction. The seed scripts are part of the app image, so load the new image first when the sample data has changed. Starting a new image does not replace existing records.
 
 ## Troubleshooting
 

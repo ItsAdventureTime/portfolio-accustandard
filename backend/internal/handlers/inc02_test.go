@@ -34,7 +34,7 @@ func TestQuotationAcceptanceStateMachine(t *testing.T) {
 		t.Run("accepts "+status, func(t *testing.T) {
 			quote := models.Quotation{QRN: "QTN-2026-0418", Status: status}
 			err := applyQuotationAcceptance(&quote, quotationAcceptInput{
-				ClientApprover: "Dr. Evelyn Harper",
+				ClientApprover: "Dr. Maricel Tolentino",
 				FileName:       "Signed_QTN_2026_0418.pdf",
 				ApprovalDate:   "2026-04-20",
 				ClientPONumber: "CPO-2026-410",
@@ -59,14 +59,14 @@ func TestQuotationAcceptanceStateMachine(t *testing.T) {
 	expectWorkflowStatus(t, err, http.StatusBadRequest)
 
 	missingAttachment := models.Quotation{Status: "AWAITING_CLIENT_APPROVAL"}
-	err = applyQuotationAcceptance(&missingAttachment, quotationAcceptInput{Signer: "Dr. Evelyn Harper"})
+	err = applyQuotationAcceptance(&missingAttachment, quotationAcceptInput{Signer: "Dr. Maricel Tolentino"})
 	expectWorkflowStatus(t, err, http.StatusBadRequest)
 
 	for _, status := range []string{"DRAFT", "CLIENT_APPROVED", "CANCELLED", "REJECTED"} {
 		t.Run("rejects "+status, func(t *testing.T) {
 			quote := models.Quotation{Status: status}
 			err := applyQuotationAcceptance(&quote, quotationAcceptInput{
-				Signer: "Dr. Evelyn Harper", AttachmentName: "signed.pdf",
+				Signer: "Dr. Maricel Tolentino", AttachmentName: "signed.pdf",
 			})
 			expectWorkflowStatus(t, err, http.StatusConflict)
 		})
@@ -82,7 +82,7 @@ func TestQuotationInputValidation(t *testing.T) {
 		{
 			name: "success canonical quotation",
 			input: quotationInput{
-				ClientName: "Dr. Evelyn Harper", ClientFacility: "St. Claire General Hospital",
+				ClientName: "Dr. Maricel Tolentino", ClientFacility: "Santa Amihan Medical Center",
 				ItemDescription: "Blood Culture Calibration Control Kit, 24 vials",
 				UnitPrice:       48600, Quantity: 1,
 			},
@@ -90,7 +90,7 @@ func TestQuotationInputValidation(t *testing.T) {
 		{
 			name: "rejects missing facility",
 			input: quotationInput{
-				ClientName:      "Dr. Evelyn Harper",
+				ClientName:      "Dr. Maricel Tolentino",
 				ItemDescription: "Blood Culture Calibration Control Kit, 24 vials",
 				UnitPrice:       48600,
 			},
@@ -99,7 +99,7 @@ func TestQuotationInputValidation(t *testing.T) {
 		{
 			name: "rejects non-positive price",
 			input: quotationInput{
-				ClientName: "Dr. Evelyn Harper", ClientFacility: "St. Claire General Hospital",
+				ClientName: "Dr. Maricel Tolentino", ClientFacility: "Santa Amihan Medical Center",
 				ItemDescription: "Blood Culture Calibration Control Kit, 24 vials",
 				UnitPrice:       0,
 			},
@@ -132,7 +132,7 @@ func TestNewMutationHandlersEnforceRBAC(t *testing.T) {
 		{"quotation accept denies Bookkeeper", AcceptQuotation, "POST", "/api/v1/quotations/QTN-1/accept", "{}", "Bookkeeper", http.StatusForbidden},
 		{"ROI denies Warehouse", CalculateROI, "POST", "/api/v1/roi/calculate", "{}", "Warehouse", http.StatusForbidden},
 		{"vendor invoice create denies Sales", CreateVendorInvoice, "POST", "/api/v1/vendor-invoices", "{}", "Sales", http.StatusForbidden},
-		{"vendor invoice match denies Marketing", MatchVendorInvoice, "POST", "/api/v1/vendor-invoices/KIN-VI-2408/match", "", "Marketing", http.StatusForbidden},
+		{"vendor invoice match denies Marketing", MatchVendorInvoice, "POST", "/api/v1/vendor-invoices/HAB-VI-2408/match", "", "Marketing", http.StatusForbidden},
 		{"stock add denies Sales", AddStock, "POST", "/api/v1/inventory/stock", "{}", "Sales", http.StatusForbidden},
 		{"SOA add denies Warehouse", AddSOARow, "POST", "/api/v1/soa/rows", "{}", "Warehouse", http.StatusForbidden},
 		{"SOA edit denies Marketing", UpdateSOARow, "PUT", "/api/v1/soa/rows/INV-8410", "{}", "Marketing", http.StatusForbidden},
@@ -170,7 +170,7 @@ func TestNewMutationHandlersRejectInvalidPayloads(t *testing.T) {
 		{"quotation missing fields", CreateQuotation, "POST", "/api/v1/quotations", `{}`, "Sales", http.StatusBadRequest},
 		{"quotation accept malformed JSON", AcceptQuotation, "POST", "/api/v1/quotations/QTN-1/accept", `{`, "Sales", http.StatusBadRequest},
 		{"ROI missing RFQ and invalid costs", CalculateROI, "POST", "/api/v1/roi/calculate", `{"machineUSD":-1}`, "Marketing", http.StatusBadRequest},
-		{"vendor invoice missing attachment", CreateVendorInvoice, "POST", "/api/v1/vendor-invoices", `{"invoiceNo":"KIN-VI-2408","poNo":"PO-2026-1204","vendorName":"Kinetix BioReagents Corp.","invoiceDate":"2026-07-28","amount":168000}`, "Bookkeeper", http.StatusBadRequest},
+		{"vendor invoice missing attachment", CreateVendorInvoice, "POST", "/api/v1/vendor-invoices", `{"invoiceNo":"HAB-VI-2408","poNo":"PO-2026-1204","vendorName":"Habagat Biosciences Corp.","invoiceDate":"2026-07-28","amount":168000}`, "Bookkeeper", http.StatusBadRequest},
 		{"stock non-canonical SKU", AddStock, "POST", "/api/v1/inventory/stock", `{"sku":"LEGACY-1","qty":5,"locationCode":"PH-NORTH"}`, "Warehouse", http.StatusBadRequest},
 		{"stock zero quantity", AddStock, "POST", "/api/v1/inventory/stock", `{"sku":"ACC-CHEM-204","qty":0,"locationCode":"PH-NORTH"}`, "Warehouse", http.StatusBadRequest},
 		{"stock missing location", AddStock, "POST", "/api/v1/inventory/stock", `{"sku":"ACC-CHEM-204","qty":5}`, "Warehouse", http.StatusBadRequest},
@@ -251,24 +251,24 @@ func TestVendorInvoicePayloadValidation(t *testing.T) {
 		{
 			name: "success with frontend aliases",
 			input: vendorInvoiceInput{
-				InvoiceNo: "KIN-VI-2408", PoNo: "PO-2026-1204",
-				VendorName: "Kinetix BioReagents Corp.", InvoiceDate: "2026-07-28",
-				Amount: 168000, TaxAmount: 20160, FileName: "Kinetix_BioReagents_Vendor_Invoice_2408.pdf",
+				InvoiceNo: "HAB-VI-2408", PoNo: "PO-2026-1204",
+				VendorName: "Habagat Biosciences Corp.", InvoiceDate: "2026-07-28",
+				Amount: 168000, TaxAmount: 20160, FileName: "Habagat_Biosciences_Vendor_Invoice_2408.pdf",
 			},
 		},
 		{
 			name: "missing attachment",
 			input: vendorInvoiceInput{
-				InvoiceNo: "KIN-VI-2408", PoNo: "PO-2026-1204",
-				VendorName: "Kinetix BioReagents Corp.", InvoiceDate: "2026-07-28", Amount: 168000,
+				InvoiceNo: "HAB-VI-2408", PoNo: "PO-2026-1204",
+				VendorName: "Habagat Biosciences Corp.", InvoiceDate: "2026-07-28", Amount: 168000,
 			},
 			wantErr: true,
 		},
 		{
 			name: "tax exceeds total",
 			input: vendorInvoiceInput{
-				InvoiceNo: "KIN-VI-2408", PoNo: "PO-2026-1204",
-				VendorName: "Kinetix BioReagents Corp.", InvoiceDate: "2026-07-28",
+				InvoiceNo: "HAB-VI-2408", PoNo: "PO-2026-1204",
+				VendorName: "Habagat Biosciences Corp.", InvoiceDate: "2026-07-28",
 				Amount: 100, TaxAmount: 120, FileName: "invoice.pdf",
 			},
 			wantErr: true,
@@ -276,8 +276,8 @@ func TestVendorInvoicePayloadValidation(t *testing.T) {
 		{
 			name: "zero amount",
 			input: vendorInvoiceInput{
-				InvoiceNo: "KIN-VI-2408", PoNo: "PO-2026-1204",
-				VendorName: "Kinetix BioReagents Corp.", InvoiceDate: "2026-07-28",
+				InvoiceNo: "HAB-VI-2408", PoNo: "PO-2026-1204",
+				VendorName: "Habagat Biosciences Corp.", InvoiceDate: "2026-07-28",
 				Amount: 0, FileName: "invoice.pdf",
 			},
 			wantErr: true,
@@ -289,8 +289,8 @@ func TestVendorInvoicePayloadValidation(t *testing.T) {
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("validateVendorInvoicePayload() error = %v, wantErr %v", err, tc.wantErr)
 			}
-			if !tc.wantErr && values.InvoiceNumber != "KIN-VI-2408" {
-				t.Fatalf("invoice number = %q, want KIN-VI-2408", values.InvoiceNumber)
+			if !tc.wantErr && values.InvoiceNumber != "HAB-VI-2408" {
+				t.Fatalf("invoice number = %q, want HAB-VI-2408", values.InvoiceNumber)
 			}
 		})
 	}
@@ -298,12 +298,12 @@ func TestVendorInvoicePayloadValidation(t *testing.T) {
 
 func TestThreeWayMatchReturnsMatchedAndVarianceDeltas(t *testing.T) {
 	po := models.PurchaseOrder{
-		PONumber: "PO-2026-1204", VendorName: "Kinetix BioReagents Corp.",
+		PONumber: "PO-2026-1204", VendorName: "Habagat Biosciences Corp.",
 		SKU: "ACC-CULT-101", ItemDescription: "Blood Culture Calibration Control Kit, 24 vials",
 		POQty: 336, RRQtyReceived: 336, TotalAmount: 168000,
 	}
 	baseInvoice := models.VendorInvoice{
-		InvoiceNumber: "KIN-VI-2408", PONumber: "PO-2026-1204",
+		InvoiceNumber: "HAB-VI-2408", PONumber: "PO-2026-1204",
 		InvoicedQty: 336, UnitPrice: 500, TotalAmount: 168000,
 	}
 
@@ -359,15 +359,15 @@ func TestThreeWayMatchReturnsMatchedAndVarianceDeltas(t *testing.T) {
 }
 
 func TestRFPInvoiceGateBlocksUnmatchedInvoices(t *testing.T) {
-	if err := rfpInvoiceGate("KIN-VI-2408", "PENDING"); err == nil {
+	if err := rfpInvoiceGate("HAB-VI-2408", "PENDING"); err == nil {
 		t.Fatal("pending invoice was accepted for RFP creation")
 	} else {
 		expectWorkflowStatus(t, err, http.StatusConflict)
 	}
-	if err := rfpInvoiceGate("KIN-VI-2408", "VARIANCE"); err == nil {
+	if err := rfpInvoiceGate("HAB-VI-2408", "VARIANCE"); err == nil {
 		t.Fatal("variance invoice was accepted for RFP creation")
 	}
-	if err := rfpInvoiceGate("KIN-VI-2408", "VERIFIED_3WAY"); err != nil {
+	if err := rfpInvoiceGate("HAB-VI-2408", "VERIFIED_3WAY"); err != nil {
 		t.Fatalf("verified invoice was blocked: %v", err)
 	}
 	if err := rfpInvoiceGate("", "PENDING"); err != nil {

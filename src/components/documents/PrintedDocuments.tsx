@@ -79,7 +79,7 @@ export function QuotationDocument({ quote }: { quote: any }) {
         <p className="pt-2">Thank you for considering our quotation. We look forward to the opportunity to serve you.</p>
       </div>
       <p className="mt-6">Respectfully,</p>
-      <p className="mt-8 w-fit border-b border-ink text-sm font-bold">Lauren Mitchell, MLS</p>
+      <p className="mt-8 w-fit border-b border-ink text-sm font-bold">Katrina Evangelista, RMT</p>
       <p>Product Marketing Manager</p>
       <div className="mt-8 border-t-[3px] border-t-brand-blue pt-[2px]">
         <div className="border-t-[3px] border-t-brand-red" />
