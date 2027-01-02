@@ -1,7 +1,7 @@
 # AccuStandard Implementation Status
 
 **Last reviewed:** 2027-01-02
-**Status:** The letterhead redesign of every screen, dialog, and printed document is on `main`. It has not been deployed. The live demo at `https://accustandard.delegateops.business` still runs the version from before the redesign, on PostgreSQL 18, with the whole site served through the tunnel. The split between Cloudflare Workers and the Mac described below is prepared and tested locally, but not live.
+**Status:** The letterhead redesign of every screen, dialog, and printed document is on `main`. It has been live at `https://accustandard.delegateops.business` since 2027-01-02. Cloudflare Workers serves the site, and the API and PostgreSQL 19 run on the owner's Mac behind Cloudflare Tunnel.
 
 ## Current architecture
 
@@ -63,7 +63,15 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 - The app image was built for `linux/arm64` with Alpine 3.25.1. `bash scripts/check-demo-deployment-contract.sh`: passed.
 - Full rehearsal with an earlier image and PostgreSQL 18 in a separate Docker engine: backup, move to the new image and a new PostgreSQL 19 volume, return to the old image and volume with its records intact, and a restore of the backup into an empty database. All passed.
 - PostgreSQL 19 refuses to start on the PostgreSQL 18 volume, so it uses its own volume.
-- Not run: the live containers, the Cloudflare routes, Workers Builds, and the live site. The rehearsal used a readable password file, because Linux applies file ownership differently from OrbStack.
+- The live release is recorded in the next entry. The rehearsal used a readable password file, because Linux applies file ownership differently from OrbStack.
+
+### 2027-01-02 Live release, Cloudflare Workers and PostgreSQL 19
+
+- The owner backed up the PostgreSQL 18 database, started the new containers, added the two routes without a Worker, and connected the repository to Workers Builds.
+- Workers Builds built and deployed commit `3c79269` in 85 seconds, and GitHub shows the check as passed. The Worker took over the site at 05:57 UTC.
+- From the Worker: `/` returned 200, `/index.html` redirected to `/`, and an unknown page returned the site's own 404 page. All three sent the security headers. The 10 files the start page loads returned 200 with one-year caching.
+- From the Mac: `/healthz`, `/health`, and `/api/v1/readiness` returned 200 with the database connected. An unknown API path returned a JSON 404. Quotations returned 401 without a role and 200 as Admin. The app log shows that page requests no longer reach the Mac.
+- Not run: a browser check of the live site, the offline view with the containers stopped, and a test restore of the live backup.
 
 ### 2027-01-02 Repository cleanup
 

@@ -79,4 +79,4 @@ gh api repos/ItsAdventureTime/portfolio-accustandard/git/ref/heads/main --jq '.o
 git rev-parse main
 ```
 
-A forced update or any other rewrite of published history needs the owner's explicit approval. Once Workers Builds is connected, a push to `main` that touches the website also deploys it. The API and database containers are always updated by hand. [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) covers both.
+A forced update or any other rewrite of published history needs the owner's explicit approval. A push to `main` that touches the website also deploys it through Workers Builds. The API and database containers are always updated by hand. [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) covers both.
