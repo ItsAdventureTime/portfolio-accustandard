@@ -220,41 +220,41 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 More tools
               </button>
-              {isToolsOpen && (
-                <div
-                  id={operationsMenuId}
-                  ref={toolsMenuRef}
-                  role="menu"
-                  aria-labelledby={operationsButtonId}
-                  className="lh-menu-surface absolute right-0 top-[calc(100%+0.5rem)] z-40 w-64 p-1.5"
-                >
-                  {operationItems.map(({ id, label, icon: Icon, onSelect }, index) => (
-                    <button
-                      key={id}
-                      ref={(element) => {
-                        menuItemRefs.current[index] = element;
-                      }}
-                      type="button"
-                      role="menuitem"
-                      tabIndex={index === 0 ? 0 : -1}
-                      onClick={() => {
-                        onSelect();
-                        closeToolsMenu();
-                      }}
-                      onKeyDown={(event) => handleMenuItemKeyDown(event, index)}
-                      className="flex min-h-[36px] w-full items-center gap-2.5 rounded-[3px] px-3 py-1.5 text-left text-sm font-medium text-ink hover:bg-canvas-tint"
-                    >
-                      <Icon className="h-4 w-4 text-brand-blue" aria-hidden="true" />
-                      <span>{label}</span>
-                      {id === 'qbo-sync' && qboQueueCount > 0 && (
-                        <span className="ml-auto text-xs font-semibold text-ink-muted tabular-nums">
-                          {qboQueueCount}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div
+                id={operationsMenuId}
+                ref={toolsMenuRef}
+                role="menu"
+                data-open={isToolsOpen}
+                inert={!isToolsOpen}
+                aria-labelledby={operationsButtonId}
+                className="lh-menu-surface absolute right-0 top-[calc(100%+0.5rem)] z-40 w-64 p-1.5"
+              >
+                {operationItems.map(({ id, label, icon: Icon, onSelect }, index) => (
+                  <button
+                    key={id}
+                    ref={(element) => {
+                      menuItemRefs.current[index] = element;
+                    }}
+                    type="button"
+                    role="menuitem"
+                    tabIndex={index === 0 ? 0 : -1}
+                    onClick={() => {
+                      onSelect();
+                      closeToolsMenu();
+                    }}
+                    onKeyDown={(event) => handleMenuItemKeyDown(event, index)}
+                    className="flex min-h-[36px] w-full items-center gap-2.5 rounded-[3px] px-3 py-1.5 text-left text-sm font-medium text-ink hover:bg-canvas-tint"
+                  >
+                    <Icon className="h-4 w-4 text-brand-blue" aria-hidden="true" />
+                    <span>{label}</span>
+                    {id === 'qbo-sync' && qboQueueCount > 0 && (
+                      <span className="ml-auto text-xs font-semibold text-ink-muted tabular-nums">
+                        {qboQueueCount}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -277,7 +277,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="pointer-events-none absolute right-0 h-4 sm:right-1 w-4 text-ink-muted"
               />
             </div>
-            <p className="truncate text-[13px] leading-4 text-ink-muted">
+            <p className="truncate text-[13px] leading-4 text-ink-muted first-letter:uppercase">
               <span className="hidden sm:inline">Demo role, </span>
               <span>{connectionText}</span>
             </p>

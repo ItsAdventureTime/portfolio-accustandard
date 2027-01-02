@@ -170,11 +170,21 @@ export function getFirstAllowedView(role: Role | string): AppView {
   return first ? first.view : 'overview';
 }
 
-export function getViewHref(view: AppView, pathname = '/'): string {
+/** Filters that a screen reads from the address, such as `{ q: 'PO-2026-1198' }`. */
+export type ViewFilters = Record<string, string>;
+
+export function getViewHref(view: AppView, pathname = '/', filters: ViewFilters = {}): string {
   const item = NAV_ITEMS.find((entry) => entry.view === view);
-  const cleanPath = pathname || '/';
-  if (!item || !item.viewParam) return cleanPath;
-  return `${cleanPath}?view=${encodeURIComponent(item.viewParam)}`;
+  const params = new URLSearchParams({ ...(item?.viewParam ? { view: item.viewParam } : {}), ...filters });
+  return params.size > 0 ? `${pathname || '/'}?${params}` : pathname || '/';
+}
+
+/** The filters that show one record on its screen. */
+export function findFilters(view: AppView, number: string): ViewFilters {
+  if (view === 'quotations' && number.startsWith('RFQ')) return { tab: 'rfqs', q: number };
+  // Statements start with the open invoices, and this one may be paid.
+  if (view === 'soa') return { status: 'all', q: number };
+  return { q: number };
 }
 
 export function getViewTitle(view: AppView): string {

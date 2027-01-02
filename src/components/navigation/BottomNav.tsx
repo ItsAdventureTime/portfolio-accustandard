@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Home, Package, ScanLine, FileText, FileCheck, Menu } from 'lucide-react';
-import { canAccessView, getViewHref, type AppView } from '@/lib/navigation';
+import { canAccessView, getViewHref, getViewTitle, type AppView } from '@/lib/navigation';
 import { canUseOperation, type Role } from '@/lib/permissions';
 
 interface BottomNavProps {
@@ -42,6 +42,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const showScanner = canUseOperation(viewAsRole, 'scanner');
   const showQuotes = canAccessView(viewAsRole, 'quotations');
   const showSoa = !showQuotes && canAccessView(viewAsRole, 'soa');
+
+  // Screens without a place in this bar open from More, so More carries the marker for them.
+  const isInMore = !(
+    activeView === 'overview' ||
+    activeView === 'inventory' ||
+    (showQuotes && activeView === 'quotations') ||
+    (showSoa && activeView === 'soa')
+  );
 
   const itemCount =
     Number(showDashboard) +
@@ -124,8 +132,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       <button
         type="button"
         onClick={onOpenMobileDrawer}
-        aria-label="More screens and tools"
-        className={`${baseItemClass} ${inactiveClass}`}
+        aria-label={isInMore ? `More screens and tools. You are on ${getViewTitle(activeView)}.` : 'More screens and tools'}
+        className={`${baseItemClass} ${isInMore ? activeClass : inactiveClass}`}
       >
         <Menu className="h-[22px] w-[22px]" aria-hidden="true" />
         <span>More</span>

@@ -68,7 +68,7 @@ function SearchPanel({ mode, entries, onClose }: Pick<CommandPaletteModalProps, 
 
   return (
     <>
-      <div className="flex items-center gap-3 border-b border-line bg-canvas-tint py-1.5 pl-4 pr-2">
+      <div className="flex items-center gap-3 border-b border-line bg-canvas-tint py-1.5 pl-4 pr-2 has-[input:focus-visible]:shadow-[inset_0_-2px_0_var(--color-brand-blue)]">
         <Search className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden="true" />
         <input
           type="text"
@@ -98,7 +98,7 @@ function SearchPanel({ mode, entries, onClose }: Pick<CommandPaletteModalProps, 
         {shown.length > 0 ? `${shown.length} results` : `Nothing matches "${query}".`}
       </p>
 
-      <div id="search-results" role="listbox" aria-label="Results" className="max-h-[min(26rem,60dvh)] overflow-y-auto text-sm">
+      <div id="search-results" role="listbox" aria-label="Results" className="max-h-[min(26rem,60dvh)] overflow-y-auto overscroll-contain text-sm">
         {GROUPS.map((group) => {
           const inGroup = shown.filter((entry) => entry.group === group);
           if (inGroup.length === 0) return null;

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, ChevronUp, Search } from 'lucide-react';
 import type { Fact } from '@/components/common/Field';
 import { toneClass, type WorkflowTone } from '@/lib/workflow';
@@ -8,20 +8,25 @@ import { toneClass, type WorkflowTone } from '@/lib/workflow';
 export interface RecordColumn<T> {
   key: string;
   header: string;
-  cell: (row: T) => React.ReactNode;
+  /** `open` shows the details of this record. */
+  cell: (row: T, open: () => void) => React.ReactNode;
+  /** What the phone card shows instead, for a link that repeats a card button. */
+  cardCell?: (row: T) => React.ReactNode;
   /** Makes the column sortable. */
   sortValue?: (row: T) => string | number;
   alignRight?: boolean;
-  /** Shown from 1440px. Below that the value appears in the row details. */
-  wideOnly?: boolean;
-  /** Left out of the phone card. Use it for links that repeat the card buttons. */
-  hideInCard?: boolean;
+  /** The screen width that has room for this column. Below it the value moves to the row details. */
+  from?: 1280 | 1440 | 1536;
+  /** Keeps such a value in view on the phone card. */
+  inCard?: boolean;
   nowrap?: boolean;
 }
 
 interface RecordTableProps<T> {
   caption: string;
   rows: readonly T[];
+  /** The same records before filtering. A record that changes here is marked for a moment. */
+  allRows: readonly T[];
   rowId: (row: T) => string;
   /** The first column names the record and opens its details. */
   columns: readonly RecordColumn<T>[];
@@ -29,15 +34,102 @@ interface RecordTableProps<T> {
   details?: (row: T) => readonly Fact[];
   actions?: (row: T) => React.ReactNode;
   initialSort?: { key: string; direction: 'asc' | 'desc' };
-  /** The record that is open at the start. Without a match the first one opens. */
+  /** The record that is open at the start: the first one that waits for this person. A single result always opens. */
   openFirst?: (row: T) => boolean;
+  /** Phone cards show every detail at once, for records that need a decision. */
+  hasFullCards?: boolean;
   emptyText: string;
   onClearFilters?: () => void;
+}
+
+const COLUMN_CLASS = { 1280: 'hidden xl:table-cell', 1440: 'hidden min-[1440px]:table-cell', 1536: 'hidden 2xl:table-cell' };
+const DETAIL_CLASS = { 1280: 'xl:hidden', 1440: 'min-[1440px]:hidden', 1536: '2xl:hidden' };
+
+const MAX_MARKED_ROWS = 2;
+const NO_ROWS: ReadonlySet<string> = new Set();
+
+/** Finds the one or two records that a save just changed. A full reload marks nothing. */
+function useChangedRows<T>(allRows: readonly T[], rowId: (row: T) => string) {
+  const seenRef = useRef<Map<string, string> | null>(null);
+  const [changed, setChanged] = useState(NO_ROWS);
+
+  useEffect(() => {
+    const current = new Map(allRows.map((row) => [rowId(row), JSON.stringify(row)]));
+    const seen = seenRef.current;
+    seenRef.current = current;
+    if (!seen) return;
+    const ids = [...current].filter(([id, content]) => seen.get(id) !== content).map(([id]) => id);
+    if (ids.length > 0) setChanged(ids.length > MAX_MARKED_ROWS ? NO_ROWS : new Set(ids));
+  }, [allRows]);
+
+  const handleAnimationEnd = (event: React.AnimationEvent) => {
+    if (event.animationName === 'lh-mark') setChanged(NO_ROWS);
+  };
+  return { changed, handleAnimationEnd };
+}
+
+interface RecordCardProps {
+  id: string;
+  name: React.ReactNode;
+  status?: string;
+  facts: readonly Fact[];
+  moreFacts: readonly Fact[];
+  startOpen: boolean;
+  actions: React.ReactNode;
+  isChanged: boolean;
+}
+
+const CardFacts = ({ facts }: { facts: readonly Fact[] }) => (
+  <dl className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
+    {facts.map((fact) => (
+      <React.Fragment key={fact.label}>
+        <dt className="text-ink-muted">{fact.label}</dt>
+        <dd className="break-words text-ink">{fact.value}</dd>
+      </React.Fragment>
+    ))}
+  </dl>
+);
+
+/** One record below 1024px. The facts that help to pick a record come first, the rest opens on a tap. */
+function RecordCard({ id, name, status, facts, moreFacts, startOpen, actions, isChanged }: RecordCardProps) {
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const isOpen = choice ?? startOpen;
+  return (
+    <article className="lh-card border border-brand-navy bg-canvas" data-changed={isChanged}>
+      <div className="flex items-center justify-between gap-3 bg-brand-navy px-3.5 py-2.5 text-[15px] font-semibold text-white">
+        <h2 data-record-focus={id} tabIndex={-1}>{name}</h2>
+        {status && <span className="text-right">{status}</span>}
+      </div>
+      <div className="p-3.5">
+        <CardFacts facts={facts} />
+        {moreFacts.length > 0 && isOpen && (
+          <div id={`card-${id}`} className="lh-card-more" data-moved={choice !== null}>
+            <CardFacts facts={moreFacts} />
+          </div>
+        )}
+      </div>
+      {moreFacts.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? `card-${id}` : undefined}
+          onClick={() => setChoice(!isOpen)}
+          className="flex w-full items-center gap-1.5 border-t border-line bg-canvas px-3.5 text-left text-sm font-semibold text-brand-blue"
+        >
+          <ChevronRight className="lh-disclosure h-4 w-4 shrink-0" data-open={isOpen} aria-hidden="true" />
+          {isOpen ? 'Fewer details' : 'More details'}
+          <span className="sr-only"> for {name}</span>
+        </button>
+      )}
+      {actions && <div className="lh-card-actions">{actions}</div>}
+    </article>
+  );
 }
 
 export function RecordTable<T>({
   caption,
   rows,
+  allRows,
   rowId,
   columns,
   status,
@@ -45,9 +137,11 @@ export function RecordTable<T>({
   actions,
   initialSort,
   openFirst,
+  hasFullCards = false,
   emptyText,
   onClearFilters,
 }: RecordTableProps<T>) {
+  const { changed, handleAnimationEnd } = useChangedRows(allRows, rowId);
   const [sort, setSort] = useState(initialSort ?? null);
   const [choice, setChoice] = useState<string | null | undefined>(undefined);
   const [hasMoved, setHasMoved] = useState(false);
@@ -82,9 +176,13 @@ export function RecordTable<T>({
   }
 
   const canOpen = Boolean(details);
-  const startRow = openFirst ? sortedRows.find(openFirst) ?? sortedRows[0] : sortedRows.length === 1 ? sortedRows[0] : null;
+  const startRow = sortedRows.length === 1 ? sortedRows[0] : openFirst && sortedRows.find(openFirst);
   const openId = choice === undefined ? (startRow && rowId(startRow)) : choice;
   const [nameColumn, ...otherColumns] = columns;
+  const openRow = (id: string) => {
+    setChoice(id);
+    setHasMoved(true);
+  };
   const columnCount = columns.length + (status ? 1 : 0);
 
   const toggleSort = (key: string) =>
@@ -96,7 +194,7 @@ export function RecordTable<T>({
 
   const header = (column: RecordColumn<T>) => {
     const isActive = sort?.key === column.key;
-    const className = `${column.alignRight ? 'text-right' : ''} ${column.wideOnly ? 'hidden min-[1440px]:table-cell' : ''}`;
+    const className = `${column.alignRight ? 'text-right' : ''} ${column.from ? COLUMN_CLASS[column.from] : ''}`;
     if (!column.sortValue) {
       return (
         <th key={column.key} scope="col" className={className}>
@@ -135,18 +233,20 @@ export function RecordTable<T>({
               {status && <th scope="col">Status</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody onAnimationEnd={handleAnimationEnd}>
             {sortedRows.map((row) => {
               const id = rowId(row);
               const isOpen = canOpen && id === openId;
               const rowStatus = status?.(row);
+              const open = () => openRow(id);
               return (
                 <React.Fragment key={id}>
-                  <tr className={isOpen ? 'lh-row-selected' : undefined}>
+                  <tr className={isOpen ? 'lh-row-selected' : undefined} data-changed={changed.has(id)}>
                     <td className={`whitespace-nowrap ${canOpen ? 'font-semibold' : ''}`}>
                       {canOpen ? (
                         <button
                           type="button"
+                          data-record-focus={id}
                           aria-expanded={isOpen}
                           aria-controls={isOpen ? `details-${id}` : undefined}
                           onClick={() => {
@@ -156,18 +256,18 @@ export function RecordTable<T>({
                           className="inline-flex min-h-[32px] items-center gap-1.5 bg-transparent p-0 font-semibold text-brand-blue underline-offset-4 hover:underline"
                         >
                           <ChevronRight className="lh-disclosure h-4 w-4 shrink-0" data-open={isOpen} aria-hidden="true" />
-                          {nameColumn.cell(row)}
+                          {nameColumn.cell(row, open)}
                         </button>
                       ) : (
-                        nameColumn.cell(row)
+                        nameColumn.cell(row, open)
                       )}
                     </td>
                     {otherColumns.map((column) => (
                       <td
                         key={column.key}
-                        className={`${column.alignRight ? 'whitespace-nowrap text-right' : ''} ${column.nowrap ? 'whitespace-nowrap' : ''} ${column.wideOnly ? 'hidden min-[1440px]:table-cell' : ''}`}
+                        className={`${column.alignRight ? 'whitespace-nowrap text-right' : ''} ${column.nowrap ? 'whitespace-nowrap' : ''} ${column.from ? COLUMN_CLASS[column.from] : ''}`}
                       >
-                        {column.cell(row)}
+                        {column.cell(row, open)}
                       </td>
                     ))}
                     {rowStatus && (
@@ -180,11 +280,11 @@ export function RecordTable<T>({
                         <div className="lh-record-detail" data-moved={hasMoved}>
                           <dl>
                             {otherColumns
-                              .filter((column) => column.wideOnly)
+                              .filter((column) => column.from)
                               .map((column) => (
-                                <div key={column.key} className="min-[1440px]:hidden">
+                                <div key={column.key} className={column.from && DETAIL_CLASS[column.from]}>
                                   <dt>{column.header}</dt>
-                                  <dd>{column.cell(row)}</dd>
+                                  <dd>{column.cell(row, open)}</dd>
                                 </div>
                               ))}
                             {details(row).map((fact) => (
@@ -211,30 +311,27 @@ export function RecordTable<T>({
         </table>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-2 lg:hidden">
+      <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-2 lg:hidden" onAnimationEnd={handleAnimationEnd}>
         {sortedRows.map((row) => {
-          const rowActions = actions?.(row);
-          const rowStatus = status?.(row);
-          const facts: readonly Fact[] = [
-            ...otherColumns.filter((column) => !column.hideInCard).map((column) => ({ label: column.header, value: column.cell(row) })),
-            ...(details?.(row) ?? []),
-          ];
+          const id = rowId(row);
+          const toFact = (column: RecordColumn<T>): Fact => ({
+            label: column.header,
+            value: column.cardCell ? column.cardCell(row) : column.cell(row, () => openRow(id)),
+          });
+          const facts = otherColumns.filter((column) => !column.from || column.inCard).map(toFact);
+          const moreFacts = [...otherColumns.filter((column) => column.from && !column.inCard).map(toFact), ...(details?.(row) ?? [])];
           return (
-            <article key={rowId(row)} className="border border-brand-navy bg-canvas">
-              <div className="flex items-center justify-between gap-3 bg-brand-navy px-3.5 py-2.5 text-[15px] font-semibold text-white">
-                <h2>{nameColumn.cell(row)}</h2>
-                {rowStatus && <span className="text-right">{rowStatus.label}</span>}
-              </div>
-              <dl className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] gap-x-3 gap-y-1.5 p-3.5 text-sm tabular-nums">
-                {facts.map((fact) => (
-                  <React.Fragment key={fact.label}>
-                    <dt className="text-ink-muted">{fact.label}</dt>
-                    <dd className="break-words text-ink">{fact.value}</dd>
-                  </React.Fragment>
-                ))}
-              </dl>
-              {rowActions && <div className="lh-card-actions">{rowActions}</div>}
-            </article>
+            <RecordCard
+              key={id}
+              id={id}
+              name={nameColumn.cell(row, () => openRow(id))}
+              status={status?.(row).label}
+              facts={hasFullCards ? [...facts, ...moreFacts] : facts}
+              moreFacts={hasFullCards ? [] : moreFacts}
+              startOpen={sortedRows.length === 1}
+              actions={actions?.(row)}
+              isChanged={changed.has(id)}
+            />
           );
         })}
       </div>
@@ -268,10 +365,12 @@ interface FilterBarProps {
   onSearchChange: (text: string) => void;
   shown: number;
   total: number;
+  /** Given only while a filter is set. */
+  onClear?: () => void;
   children?: React.ReactNode;
 }
 
-export function FilterBar({ searchLabel, searchText, onSearchChange, shown, total, children }: FilterBarProps) {
+export function FilterBar({ searchLabel, searchText, onSearchChange, shown, total, onClear, children }: FilterBarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative flex w-full items-center sm:w-[300px]">
@@ -286,6 +385,7 @@ export function FilterBar({ searchLabel, searchText, onSearchChange, shown, tota
         />
       </div>
       {children}
+      {onClear && shown > 0 && <LinkButton onClick={onClear}>Clear filters</LinkButton>}
       <p role="status" aria-live="polite" className="ml-auto text-sm text-ink-muted tabular-nums">
         {shown} of {total}
       </p>
@@ -321,10 +421,38 @@ interface TabsProps<K extends string> {
 
 /** Switches between lists on one screen. Each list is a view, so these are toggle buttons. */
 export function ViewSwitch<K extends string>({ label, tabs, active, onSelect }: TabsProps<K>) {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // One line slides under the chosen list. CSS moves it, so a second click turns it around halfway.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return undefined;
+    const placeLine = () => {
+      const current = list.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!current) return;
+      list.style.setProperty('--line-x', `${current.offsetLeft}px`);
+      list.style.setProperty('--line-y', `${current.offsetTop + current.offsetHeight}px`);
+      list.style.setProperty('--line-width', String(current.offsetWidth));
+    };
+    placeLine();
+    const observer = new ResizeObserver(placeLine);
+    list.querySelectorAll('button').forEach((button) => observer.observe(button));
+    return () => observer.disconnect();
+  }, [active]);
+
   return (
-    <div role="group" aria-label={label} className="lh-switch">
+    <div ref={listRef} role="group" aria-label={label} className="lh-switch">
       {tabs.map(([key, tabLabel]) => (
-        <button key={key} type="button" aria-pressed={key === active} onClick={() => onSelect(key)}>
+        <button
+          key={key}
+          type="button"
+          aria-pressed={key === active}
+          onClick={() => {
+            // The line has a place from the first paint. It moves only after a choice.
+            listRef.current?.setAttribute('data-moved', 'true');
+            onSelect(key);
+          }}
+        >
           {tabLabel}
         </button>
       ))}

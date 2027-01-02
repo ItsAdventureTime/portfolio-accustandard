@@ -5,6 +5,7 @@ import { DialogFrame, StepForm } from '@/components/common/DialogFrame';
 import { FactList, Field } from '@/components/common/Field';
 import { FilterBar, FilterSelect, PageHeader, RecordTable, type RecordColumn } from '@/components/common/RecordTable';
 import type { ApprovalRecord } from '@/lib/permissions';
+import { useSearchText, useUrlChoice } from '@/lib/useUrlState';
 import {
   describeApprovalSummary,
   describePaymentRequestWorkflow,
@@ -18,7 +19,6 @@ const RELEASE_STATUSES = new Set(['APPROVED', 'APPROVED_BOARD', 'PENDING_BANK_RE
 interface RequestForPaymentProps {
   rfpList: any[];
   approvalsList: readonly ApprovalRecord[];
-  initialSearch: string;
   onOpenAddRFP: () => void;
   onReleaseRFP: (id: string, bank: string, refNo: string) => Promise<boolean>;
 }
@@ -51,9 +51,9 @@ function ReleaseForm({ rfp, onClose, onRelease }: { rfp: any; onClose: () => voi
   );
 }
 
-export const RequestForPayment: React.FC<RequestForPaymentProps> = ({ rfpList, approvalsList, initialSearch, onOpenAddRFP, onReleaseRFP }) => {
-  const [searchText, setSearchText] = useState(initialSearch);
-  const [statusFilter, setStatusFilter] = useState('all');
+export const RequestForPayment: React.FC<RequestForPaymentProps> = ({ rfpList, approvalsList, onOpenAddRFP, onReleaseRFP }) => {
+  const [searchText, setSearchText] = useSearchText();
+  const [statusParam, setStatusFilter] = useUrlChoice<string>('status', 'all');
   const [releasing, setReleasing] = useState<any | null>(null);
   const [isReleaseOpen, setIsReleaseOpen] = useState(false);
 
@@ -72,6 +72,12 @@ export const RequestForPayment: React.FC<RequestForPaymentProps> = ({ rfpList, a
     [approvalsList, rfpList],
   );
 
+  const statuses = [...new Set(requests.map((rfp) => rfp.workflow.label))].sort();
+  const statusFilter = statuses.includes(statusParam) ? statusParam : 'all';
+  const clearFilters = () => {
+    setSearchText('');
+    setStatusFilter('all');
+  };
   const query = searchText.trim().toLowerCase();
   const shown = requests.filter(
     (rfp) =>
@@ -80,12 +86,11 @@ export const RequestForPayment: React.FC<RequestForPaymentProps> = ({ rfpList, a
   );
   const ready = requests.filter((rfp) => rfp.canRelease);
   const readyTotal = ready.reduce((sum, rfp) => sum + Number(rfp.amount || 0), 0);
-  const statuses = [...new Set(requests.map((rfp) => rfp.workflow.label))].sort();
 
   const columns: RecordColumn<any>[] = [
     { key: 'number', header: 'Request', cell: (rfp) => rfp.rfpNo, sortValue: (rfp) => rfp.rfpNo },
     { key: 'payee', header: 'Payee', cell: (rfp) => rfp.payee, sortValue: (rfp) => rfp.payee },
-    { key: 'purpose', header: 'Purpose', cell: (rfp) => rfp.description, wideOnly: true },
+    { key: 'purpose', header: 'Purpose', cell: (rfp) => rfp.description, from: 1440 },
     { key: 'date', header: 'Requested', cell: (rfp) => formatDate(rfp.createdAt), sortValue: (rfp) => parseDateTimestamp(rfp.createdAt), nowrap: true },
     { key: 'amount', header: 'Amount', cell: (rfp) => <span className="font-semibold">{formatPeso(rfp.amount)}</span>, sortValue: (rfp) => Number(rfp.amount), alignRight: true },
     { key: 'next', header: 'Next step', cell: (rfp) => rfp.workflow.nextStep },
@@ -104,20 +109,21 @@ export const RequestForPayment: React.FC<RequestForPaymentProps> = ({ rfpList, a
         <button type="button" className="lh-btn-primary" onClick={onOpenAddRFP}>New payment request</button>
       </PageHeader>
 
-      <FilterBar searchLabel="Search request, payee, or purpose" searchText={searchText} onSearchChange={setSearchText} shown={shown.length} total={requests.length}>
+      <FilterBar searchLabel="Search request, payee, or purpose" searchText={searchText} onSearchChange={setSearchText} shown={shown.length} total={requests.length} onClear={query || statusFilter !== 'all' ? clearFilters : undefined}>
         <FilterSelect label="Status" value={statusFilter} onChange={setStatusFilter} options={[['all', 'All statuses'], ...statuses.map((label) => [label, label] as const)]} />
       </FilterBar>
 
       <RecordTable
         caption="Payment requests"
         rows={shown}
+        allRows={requests}
         rowId={(rfp) => String(rfp.id)}
         columns={columns}
         status={(rfp) => rfp.workflow}
         initialSort={{ key: 'date', direction: 'desc' }}
         openFirst={(rfp) => rfp.canRelease}
         emptyText={requests.length === 0 ? 'No payment requests are recorded yet.' : 'No payment requests match these filters.'}
-        onClearFilters={requests.length === 0 ? undefined : () => { setSearchText(''); setStatusFilter('all'); }}
+        onClearFilters={requests.length === 0 ? undefined : clearFilters}
         details={(rfp) => [
           { label: 'Expense account', value: accountName(rfp.glAccount) },
           { label: 'Requested by', value: rfp.requestedBy || 'Not recorded' },

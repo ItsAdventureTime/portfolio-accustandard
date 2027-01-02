@@ -7,6 +7,7 @@ import { FactList, Field, PesoInput } from '@/components/common/Field';
 import { FilterBar, FilterSelect, PageHeader, RecordTable, type RecordColumn } from '@/components/common/RecordTable';
 import { STATEMENT_DOCUMENT_ID, StatementDocument } from '@/components/documents/PrintedDocuments';
 import { canEditStatements, type Role } from '@/lib/permissions';
+import { useSearchText, useUrlChoice } from '@/lib/useUrlState';
 import {
   buildStatementRows,
   daysUntil,
@@ -38,7 +39,6 @@ interface StatementOfAccountProps {
   soaRows: any[];
   isLoading: boolean;
   viewAsRole: Role;
-  initialSearch: string;
   onOpenPrintModal: (title: string, elementId: string, content: React.ReactNode) => void;
   onOpenExportModal: (title: string, filename: string, data: object[]) => void;
   onAllocateCollection: (checkNo: string, bank: string, checkAmount: number, allocations: CheckAllocation[]) => Promise<boolean>;
@@ -238,16 +238,15 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
   soaRows,
   isLoading,
   viewAsRole,
-  initialSearch,
   onOpenPrintModal,
   onOpenExportModal,
   onAllocateCollection,
   onSaveInvoice,
   onDeleteInvoice,
 }) => {
-  const [searchText, setSearchText] = useState(initialSearch);
-  const [client, setClient] = useState('all');
-  const [invoiceFilter, setInvoiceFilter] = useState(initialSearch ? 'all' : 'open');
+  const [searchText, setSearchText] = useSearchText();
+  const [clientParam, setClient] = useUrlChoice<string>('client', 'all');
+  const [invoiceFilter, setInvoiceFilter] = useUrlChoice<string>('status', 'open', ['all', 'open', 'due', 'paid']);
   const [editing, setEditing] = useState<StatementRow | null>(null);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [isCheckOpen, setIsCheckOpen] = useState(false);
@@ -261,6 +260,7 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
   );
   const canEdit = canEditStatements(viewAsRole);
 
+  const client = statements.some((row) => row.soaNumber === clientParam) ? clientParam : 'all';
   const clientRows = client === 'all' ? rows : rows.filter((row) => row.soaNumber === client);
   const query = searchText.trim().toLowerCase();
   const shown = clientRows.filter(
@@ -278,10 +278,10 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
   const columns: RecordColumn<StatementRow>[] = [
     { key: 'invoice', header: 'Invoice', cell: (row) => row.salesInvoiceNo, sortValue: (row) => row.salesInvoiceNo },
     { key: 'client', header: 'Client', cell: (row) => row.clientName, sortValue: (row) => row.clientName },
-    { key: 'date', header: 'Invoice date', cell: (row) => formatDate(row.siDate), sortValue: (row) => parseDateTimestamp(row.siDate), nowrap: true, wideOnly: true },
+    { key: 'date', header: 'Invoice date', cell: (row) => formatDate(row.siDate), sortValue: (row) => parseDateTimestamp(row.siDate), nowrap: true, from: 1440 },
     { key: 'due', header: 'Due date', cell: (row) => formatDate(row.dueDate), sortValue: (row) => parseDateTimestamp(row.dueDate), nowrap: true },
     { key: 'amount', header: 'Amount', cell: (row) => formatPeso(row.invoiceAmount), sortValue: (row) => row.invoiceAmount, alignRight: true },
-    { key: 'paid', header: 'Paid', cell: (row) => formatPeso(row.amountPaid), sortValue: (row) => row.amountPaid, alignRight: true, wideOnly: true },
+    { key: 'paid', header: 'Paid', cell: (row) => formatPeso(row.amountPaid), sortValue: (row) => row.amountPaid, alignRight: true, from: 1440 },
     { key: 'balance', header: 'Balance', cell: (row) => <span className="font-semibold">{formatPeso(row.invoiceBalance)}</span>, sortValue: (row) => row.invoiceBalance, alignRight: true },
   ];
 
@@ -318,7 +318,7 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
         )}
       </PageHeader>
 
-      <FilterBar searchLabel="Search invoice, receipt, or client" searchText={searchText} onSearchChange={setSearchText} shown={shown.length} total={rows.length}>
+      <FilterBar searchLabel="Search invoice, receipt, or client" searchText={searchText} onSearchChange={setSearchText} shown={shown.length} total={rows.length} onClear={query || client !== 'all' ? clearFilters : undefined}>
         <FilterSelect label="Client" value={client} onChange={setClient} options={[['all', 'All clients'], ...statements.map((row) => [row.soaNumber, row.clientName] as const)]} />
         <FilterSelect label="Invoice status" value={invoiceFilter} onChange={setInvoiceFilter} options={[['all', 'All invoices'], ['open', 'Open'], ['due', 'Past due'], ['paid', 'Paid']]} />
       </FilterBar>
@@ -364,6 +364,7 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
         <RecordTable
           caption={clientName ? `Invoices for ${clientName}` : 'Invoices for all clients'}
           rows={shown}
+          allRows={rows}
           rowId={(row) => row.id}
           columns={columns}
           status={describeInvoice}

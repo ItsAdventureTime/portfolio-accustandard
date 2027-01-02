@@ -10,6 +10,7 @@ import {
 } from '@/components/documents/PrintedDocuments';
 import { FilterBar, FilterSelect, PageHeader, RecordTable, ViewSwitch, type RecordColumn } from '@/components/common/RecordTable';
 import { canSubmitQuotations, canWriteQuotations, selectActiveRfqs, selectWaitingQuotes, type ApprovalRecord, type Role } from '@/lib/permissions';
+import { useSearchText, useUrlChoice } from '@/lib/useUrlState';
 import {
   describeApprovalSummary,
   describeQuotationWorkflow,
@@ -24,7 +25,6 @@ interface QuotationGeneratorProps {
   quotationsList: any[];
   approvalsList: readonly ApprovalRecord[];
   viewAsRole: Role;
-  initialSearch: string;
   onOpenPrintModal: (title: string, elementId: string, content: React.ReactNode) => void;
   onOpenCreateModal: (rfq?: any) => void;
   onSubmitForApproval: (quote: any) => Promise<boolean>;
@@ -46,16 +46,15 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
   quotationsList,
   approvalsList,
   viewAsRole,
-  initialSearch,
   onOpenPrintModal,
   onOpenCreateModal,
   onSubmitForApproval,
   onOpenClientRoiModal,
   onOpenClientAcceptanceModal,
 }) => {
-  const [view, setView] = useState<'quotations' | 'rfqs'>(initialSearch.startsWith('RFQ') ? 'rfqs' : 'quotations');
-  const [searchText, setSearchText] = useState(initialSearch);
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [view, setView] = useUrlChoice<'quotations' | 'rfqs'>('tab', 'quotations', ['quotations', 'rfqs']);
+  const [searchText, setSearchText] = useSearchText();
+  const [statusParam, setStatusFilter] = useUrlChoice<string>('status', 'all');
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const canWrite = canWriteQuotations(viewAsRole);
   const canSubmit = canSubmitQuotations(viewAsRole);
@@ -79,6 +78,7 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
 
   const records: any[] = view === 'quotations' ? quotations : rfqs;
   const statuses = [...new Set(records.map((record) => record.workflow.label as string))].sort();
+  const statusFilter = statuses.includes(statusParam) ? statusParam : 'all';
   const query = searchText.trim().toLowerCase();
   const shown = records.filter(
     (record) =>
@@ -140,7 +140,7 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
         tabs={[['quotations', `Quotations (${quotationsList.length})`], ['rfqs', `Client requests (${rfqList.length})`]]}
       />
 
-      <FilterBar searchLabel={view === 'quotations' ? 'Search quotation or client' : 'Search RFQ or client'} searchText={searchText} onSearchChange={setSearchText} shown={shown.length} total={records.length}>
+      <FilterBar searchLabel={view === 'quotations' ? 'Search quotation or client' : 'Search RFQ or client'} searchText={searchText} onSearchChange={setSearchText} shown={shown.length} total={records.length} onClear={query || statusFilter !== 'all' ? clearFilters : undefined}>
         <FilterSelect label="Status" value={statusFilter} onChange={setStatusFilter} options={[['all', 'All statuses'], ...statuses.map((label) => [label, label] as const)]} />
       </FilterBar>
 
@@ -149,6 +149,7 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
           key="quotations"
           caption="Quotations"
           rows={shown}
+          allRows={quotations}
           rowId={(quote) => String(quote.id)}
           columns={quotationColumns}
           status={(quote) => quote.workflow}
@@ -197,6 +198,7 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
           key="rfqs"
           caption="Client requests for quotation"
           rows={shown}
+          allRows={rfqs}
           rowId={(rfq) => String(rfq.id)}
           columns={rfqColumns}
           status={(rfq) => rfq.workflow}

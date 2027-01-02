@@ -107,6 +107,9 @@ export function parseDateTimestamp(value: unknown): number {
   return parsed.getTime();
 }
 
+/** A quantity with thousands separators. */
+export const formatCount = (count: unknown): string => (Number(count) || 0).toLocaleString('en-US');
+
 export function formatPeso(amount: unknown): string {
   const num = Number(amount);
   const safe = Number.isFinite(num) ? num : 0;

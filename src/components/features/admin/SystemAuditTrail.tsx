@@ -8,6 +8,7 @@ import { FilterBar, FilterSelect, PageHeader, RecordTable, ViewSwitch, type Reco
 import { DEMO_USERS } from '@/lib/demoData';
 import { getAllowedNavLabels } from '@/lib/navigation';
 import { canManageUsers, canUseOperation, ROLE_OPTIONS, type Role } from '@/lib/permissions';
+import { useSearchText, useUrlChoice } from '@/lib/useUrlState';
 import { formatDateTime, parseDateTimestamp } from '@/lib/workflow';
 
 export interface DemoUser {
@@ -71,9 +72,13 @@ export const SystemAuditTrail: React.FC<SystemAuditTrailProps> = ({
   onOpenStartupImportModal,
   onResetDemoData,
 }) => {
-  const [view, setView] = useState<'log' | 'users'>('log');
-  const [searchText, setSearchText] = useState('');
-  const [roleFilter, setRoleFilter] = useState('all');
+  const [view, setView] = useUrlChoice<'log' | 'users'>('tab', 'log', ['log', 'users']);
+  const [searchText, setSearchText] = useSearchText();
+  const [roleFilter, setRoleFilter] = useUrlChoice<string>('role', 'all', ['all', ...ROLE_OPTIONS.map((option) => option.value)]);
+  const clearFilters = () => {
+    setSearchText('');
+    setRoleFilter('all');
+  };
   const [users, setUsers] = useState<DemoUser[]>(DEMO_USERS);
   const [editing, setEditing] = useState<DemoUser | null>(null);
   const [isUserOpen, setIsUserOpen] = useState(false);
@@ -124,7 +129,7 @@ export const SystemAuditTrail: React.FC<SystemAuditTrailProps> = ({
       <ViewSwitch
         label="Users and audit log lists"
         active={view}
-        onSelect={(next) => { setView(next); setSearchText(''); }}
+        onSelect={(next) => { setView(next); clearFilters(); }}
         tabs={[['log', `Audit log (${auditLogs.length})`], ['users', `Users (${users.length})`]]}
       />
 
@@ -134,6 +139,7 @@ export const SystemAuditTrail: React.FC<SystemAuditTrailProps> = ({
         onSearchChange={setSearchText}
         shown={view === 'log' ? shownLogs.length : shownUsers.length}
         total={view === 'log' ? auditLogs.length : users.length}
+        onClear={query || (view === 'users' && roleFilter !== 'all') ? clearFilters : undefined}
       >
         {view === 'users' && (
           <FilterSelect label="Role" value={roleFilter} onChange={setRoleFilter} options={[['all', 'All roles'], ...ROLE_OPTIONS.map((option) => [option.value, option.label] as const)]} />
@@ -145,11 +151,12 @@ export const SystemAuditTrail: React.FC<SystemAuditTrailProps> = ({
           key="log"
           caption="Audit log"
           rows={shownLogs}
+          allRows={auditLogs}
           rowId={(log) => String(log.id)}
           columns={logColumns}
           initialSort={{ key: 'time', direction: 'desc' }}
           emptyText={auditLogs.length === 0 ? 'No activity is recorded yet.' : 'No activity matches this search.'}
-          onClearFilters={auditLogs.length === 0 ? undefined : () => setSearchText('')}
+          onClearFilters={auditLogs.length === 0 ? undefined : clearFilters}
         />
       ) : (
         <>
@@ -157,11 +164,12 @@ export const SystemAuditTrail: React.FC<SystemAuditTrailProps> = ({
             key="users"
             caption="Users and their roles"
             rows={shownUsers}
+            allRows={users}
             rowId={(user) => user.id}
             columns={userColumns}
-            openFirst={() => true}
+            openFirst={() => canEdit}
             emptyText="No users match these filters."
-            onClearFilters={() => { setSearchText(''); setRoleFilter('all'); }}
+            onClearFilters={clearFilters}
             details={(user) => [{ label: 'Can open', value: getAllowedNavLabels(user.role).join(', ') }]}
             actions={(user) => (canEdit ? <button type="button" className="lh-btn-secondary" onClick={() => openUser(user)}>Change access</button> : null)}
           />

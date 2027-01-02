@@ -36,12 +36,14 @@ import { setDemoRole } from '@/lib/api';
 import { focusPageTitle } from '@/lib/focus';
 import {
   canAccessView,
+  findFilters,
   getFirstAllowedView,
   getVisibleNavItems,
   getViewHref,
   getViewTitle,
   resolveViewFromParam,
   type AppView,
+  type ViewFilters,
 } from '@/lib/navigation';
 import { canAddStock, canWriteQuotations, DEFAULT_ROLE, ROLE_OPTIONS, selectRoleScopedDashboardData, type Role } from '@/lib/permissions';
 import { useWorkspace } from '@/lib/useWorkspace';
@@ -93,16 +95,15 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
   const { records, connection } = workspace;
   const isLive = connection === 'live';
   const isLoading = connection === 'loading';
-  const shouldFocusHeadingRef = useRef(false);
+  const shownAddressRef = useRef<string | null>(null);
   const [hasMoved, setHasMoved] = useState(false);
-  // Opens a screen with one record already filtered. The count remounts the screen.
-  const [jump, setJump] = useState({ count: 0, text: '' });
+  // A new count remounts the screen, so it reads its filters from the new address.
+  const [visit, setVisit] = useState(0);
 
   const viewParam = searchParams.get('view');
   const requestedView = resolveViewFromParam(viewParam);
   const activeView: AppView = requestedView && canAccessView(role, requestedView) ? requestedView : getFirstAllowedView(role);
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [dialog, setDialog] = useState<DialogName | null>(null);
   // Kept after closing, because a dialog still shows its content while it fades out.
   const [record, setRecord] = useState<any>(null);
@@ -128,19 +129,22 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
 
   useEffect(() => {
     const handlePopState = () => {
-      shouldFocusHeadingRef.current = true;
       setHasMoved(true);
-      setJump((current) => ({ count: current.count, text: '' }));
+      const nextView = resolveViewFromParam(new URLSearchParams(window.location.search).get('view'));
+      if (nextView === activeView) setVisit((count) => count + 1);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
-
-  useEffect(() => {
-    if (!shouldFocusHeadingRef.current) return;
-    shouldFocusHeadingRef.current = false;
-    window.requestAnimationFrame(() => focusPageTitle());
   }, [activeView]);
+
+  // Every screen after the first one starts at its title, however the person got there.
+  useEffect(() => {
+    const address = `${activeView}-${visit}`;
+    if (shownAddressRef.current !== null && shownAddressRef.current !== address) {
+      window.requestAnimationFrame(() => focusPageTitle());
+    }
+    shownAddressRef.current = address;
+  }, [activeView, visit]);
 
   const roleScopedData = useMemo(
     () =>
@@ -160,17 +164,16 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
   const roleName = ROLE_OPTIONS.find((option) => option.value === role)?.label ?? role;
 
   const goTo = useCallback(
-    (view: AppView, searchText = '') => {
+    (view: AppView, filters?: ViewFilters) => {
       if (!canAccessView(role, view)) {
         notify({ severity: 'warning', title: 'You cannot open this screen', message: `${roleName} has no access to ${getViewTitle(view)}.` });
         return;
       }
-      if (view === 'inventory') setSearchQuery(searchText);
-      setJump((current) => ({ count: searchText ? current.count + 1 : current.count, text: searchText }));
-      if (view === activeView) return;
-      shouldFocusHeadingRef.current = true;
+      const href = getViewHref(view, pathname, filters);
+      if (href === `${pathname}${window.location.search}`) return;
       setHasMoved(true);
-      window.history.pushState(null, '', getViewHref(view, pathname));
+      if (view === activeView) setVisit((count) => count + 1);
+      window.history.pushState(null, '', href);
     },
     [activeView, notify, pathname, role, roleName],
   );
@@ -179,7 +182,6 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
     setDemoRole(nextRole);
     setRole(nextRole);
     if (!canAccessView(nextRole, activeView)) {
-      shouldFocusHeadingRef.current = true;
       window.history.replaceState(null, '', getViewHref(getFirstAllowedView(nextRole), pathname));
     }
   };
@@ -191,7 +193,7 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
     if (!product) return `${code} is not in the product list.`;
     if (!canAccessView(role, 'inventory')) return `${product.description} (${product.sku}). ${roleName} has no access to Inventory.`;
     close();
-    goTo('inventory', product.sku);
+    goTo('inventory', { q: product.sku });
     return null;
   };
 
@@ -228,7 +230,7 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
     title: number,
     detail,
     group: 'Records',
-    onSelect: () => goTo(view, number),
+    onSelect: () => goTo(view, findFilters(view, number)),
   });
 
   const products = records.inventory.filter((lot, index) => records.inventory.findIndex((item) => item.sku === lot.sku) === index);
@@ -313,7 +315,7 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
             </p>
           )}
 
-          <div key={`${activeView}-${jump.count}`} className="lh-view" data-moved={hasMoved}>
+          <div key={`${activeView}-${visit}`} className="lh-view" data-moved={hasMoved}>
             {activeView === 'overview' && (
               <ExecutiveOverview
                 approvalsList={roleScopedData.pendingApprovals}
@@ -336,9 +338,7 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
               <InventoryControl
                 inventoryList={records.inventory}
                 replenishmentPlannerList={records.replenishment}
-                searchQuery={searchQuery}
                 viewAsRole={role}
-                onSearchChange={setSearchQuery}
                 onOpenAddStock={() => open('stock')}
                 onOrder={openPurchaseOrder}
                 onOpenProductManager={() => open('barcodes')}
@@ -352,7 +352,6 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
                 quotationsList={records.quotations}
                 approvalsList={records.approvals}
                 viewAsRole={role}
-                initialSearch={jump.text}
                 onOpenPrintModal={openPrint}
                 onOpenCreateModal={(rfq) => open('quotation', rfq ?? null)}
                 onSubmitForApproval={workspace.submitQuotation}
@@ -366,7 +365,6 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
                 soaRows={records.soaRows}
                 isLoading={isLoading}
                 viewAsRole={role}
-                initialSearch={jump.text}
                 onOpenPrintModal={openPrint}
                 onOpenExportModal={openExport}
                 onAllocateCollection={workspace.allocateCheck}
@@ -382,7 +380,6 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
                 approvalsList={records.approvals}
                 vendorInvoices={records.vendorInvoices}
                 viewAsRole={role}
-                initialSearch={jump.text}
                 onOpenAddPO={() => openPurchaseOrder(null)}
                 onOpenReceivingModal={(poId) => open('receiving', poId ?? null)}
                 onOpenVendorInvoiceModal={(order) => open('vendorInvoice', order)}
@@ -396,7 +393,6 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
               <RequestForPayment
                 rfpList={records.rfps}
                 approvalsList={records.approvals}
-                initialSearch={jump.text}
                 onOpenAddRFP={() => open('payment')}
                 onReleaseRFP={workspace.releasePayment}
               />

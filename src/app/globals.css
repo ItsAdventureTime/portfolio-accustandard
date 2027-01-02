@@ -27,7 +27,9 @@
   --radius-sm: 3px;
   --radius-md: 3px;
 
+  /* Snappy: something arrives. Control: something already on the page changes. */
   --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-control: cubic-bezier(0.4, 0, 0.2, 1);
   /* Shadows mark open menus, messages, and dialogs only. */
   --shadow-drawer: 0 8px 24px rgb(21 26 45 / 0.14);
   --shadow-menu: 0 8px 24px rgb(21 26 45 / 0.12);
@@ -36,7 +38,8 @@
 :root {
   color-scheme: light;
 
-  --header-height: 94px;
+  /* Includes the 8px double rule, which is drawn inside the header. */
+  --header-height: 86px;
   --z-header: 30;
   --z-bottom-nav: 40;
   --z-modal: 70;
@@ -46,11 +49,14 @@
   /* Leaving is faster than arriving. */
   --motion-enter: 200ms;
   --motion-exit: 140ms;
+  --motion-control: 180ms;
+  --motion-control-exit: 120ms;
+  --motion-press: 100ms;
 }
 
 @media (max-width: 1023px) {
   :root {
-    --header-height: 76px;
+    --header-height: 82px;
   }
 }
 
@@ -63,6 +69,13 @@
 
   html {
     scroll-padding-top: calc(var(--header-height) + 12px);
+  }
+
+  /* Table heads stick below the page head, so a focused row must stop below both. */
+  @media (min-width: 1024px) {
+    html {
+      scroll-padding-top: calc(var(--header-height) + 48px);
+    }
   }
 
   body {
@@ -120,10 +133,20 @@
   button,
   a {
     transition:
-      color 150ms var(--ease-snappy),
-      background-color 150ms var(--ease-snappy),
-      border-color 150ms var(--ease-snappy),
-      opacity 150ms var(--ease-snappy);
+      color 150ms var(--ease-control),
+      background-color 150ms var(--ease-control),
+      border-color 150ms var(--ease-control),
+      opacity 150ms var(--ease-control),
+      transform var(--motion-press) var(--ease-control);
+  }
+
+  /* No double-tap zoom delay on controls. Pinch zoom still works. */
+  button,
+  a,
+  select,
+  input,
+  summary {
+    touch-action: manipulation;
   }
 
   button:enabled,
@@ -265,7 +288,20 @@
     border-bottom: 1px solid var(--color-line);
     color: var(--color-ink);
     vertical-align: middle;
-    transition: background-color 150ms var(--ease-snappy);
+    transition: background-color 150ms var(--ease-control);
+  }
+
+  /* Long lists keep their column names in view. Dialogs scroll on their own. */
+  #main-content .lh-table thead th {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 1;
+  }
+
+  /* The record that a save just changed. */
+  .lh-table tbody tr[data-changed="true"] td,
+  .lh-card[data-changed="true"] {
+    animation: lh-mark 1200ms ease-out;
   }
 
   @media (min-width: 1024px) and (max-width: 1439px) {
@@ -303,26 +339,6 @@
   .lh-table .text-ink-muted { color: var(--color-ink-muted); }
   .lh-table .text-brand-blue { color: var(--color-brand-blue); }
 
-  /* Details wrap on narrow screens; wide screens line them up in columns. */
-  .lh-detail {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 12px 28px;
-  }
-
-  .lh-detail-actions {
-    margin-inline-start: auto;
-  }
-
-  @media (min-width: 1440px) {
-    .lh-detail {
-      display: grid;
-      grid-template-columns: var(--detail-columns);
-      gap: 20px;
-    }
-  }
-
   .lh-record-detail {
     display: flex;
     flex-wrap: wrap;
@@ -332,7 +348,7 @@
   }
 
   /* Only after a click. Details that are open from the start appear at once. */
-  :is(.lh-detail, .lh-record-detail)[data-moved="true"] {
+  :is(.lh-record-detail, .lh-card-more)[data-moved="true"] {
     animation: lh-reveal var(--motion-enter) var(--ease-snappy);
   }
 
@@ -359,8 +375,12 @@
     overflow-wrap: anywhere;
   }
 
+  .lh-card-more {
+    margin-top: 6px;
+  }
+
   .lh-disclosure {
-    transition: transform 160ms var(--ease-snappy);
+    transition: transform var(--motion-control) var(--ease-control);
   }
 
   .lh-disclosure[data-open="true"] {
@@ -466,7 +486,7 @@
   }
 
   :is(.lh-btn-primary, .lh-btn-secondary, .lh-btn-danger):active:is(:enabled, :any-link) {
-    transform: translateY(1px);
+    transform: scale(var(--press-scale, 0.97));
   }
 
   @media (pointer: coarse), (max-width: 767px) {
@@ -478,6 +498,7 @@
   }
 
   .lh-switch {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 0 24px;
@@ -487,7 +508,6 @@
   .lh-switch button {
     min-height: 40px;
     margin-bottom: -1px;
-    border-bottom: 3px solid transparent;
     background: transparent;
     padding: 0 2px;
     color: var(--color-ink-muted);
@@ -500,8 +520,25 @@
   }
 
   .lh-switch button[aria-pressed="true"] {
-    border-bottom-color: var(--color-brand-blue);
     color: var(--color-brand-navy);
+  }
+
+  /* ViewSwitch measures the chosen button. Scaling a 1px line keeps the move off the layout. */
+  .lh-switch::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    left: 0;
+    width: 1px;
+    height: 3px;
+    background: var(--color-brand-blue);
+    transform: translate(var(--line-x, 0px), var(--line-y, 0px)) scaleX(var(--line-width, 0));
+    transform-origin: 0 50%;
+    pointer-events: none;
+  }
+
+  .lh-switch[data-moved="true"]::after {
+    transition: transform var(--motion-control) var(--ease-control);
   }
 
   /* Form controls. */
@@ -512,6 +549,7 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-size: 0.875rem;
+    transition: border-color 150ms var(--ease-control);
   }
 
   .lh-input {
@@ -569,7 +607,29 @@
     border-radius: 3px;
     background: var(--color-canvas);
     box-shadow: var(--shadow-menu);
-    animation: lh-reveal 150ms var(--ease-snappy);
+  }
+
+  /* Opens and closes with transitions, so a quick second click turns it around halfway. */
+  .lh-menu-surface[data-open="false"] {
+    display: none;
+    opacity: 0;
+    transform: translateY(var(--reveal-shift, -4px));
+    transition:
+      opacity var(--motion-control-exit) var(--ease-control),
+      transform var(--motion-control-exit) var(--ease-control),
+      display var(--motion-control-exit) allow-discrete;
+  }
+
+  .lh-menu-surface[data-open="true"] {
+    transition:
+      opacity var(--motion-control) var(--ease-snappy),
+      transform var(--motion-control) var(--ease-snappy),
+      display var(--motion-control) allow-discrete;
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(var(--reveal-shift, -4px));
+    }
   }
 
   /* Dialogs. Radix owns the behavior, these rules own the look. */
@@ -589,6 +649,8 @@
     justify-content: center;
     min-height: 100dvh;
     overflow-y: auto;
+    /* A dialog scrolled to its end must not scroll the page behind it. */
+    overscroll-behavior: contain;
     padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
     outline: none;
   }
@@ -642,12 +704,12 @@
   /* Radix waits for the animation on the overlay and the viewport before it removes them. */
   .modal-overlay[data-state="closed"],
   .modal-viewport[data-state="closed"] {
-    animation: lh-fade-out var(--motion-exit) ease-in forwards;
+    animation: lh-fade-out var(--motion-exit) var(--ease-control) forwards;
   }
 
   /* The viewport fades, so the panel only moves. */
   .modal-viewport[data-state="closed"] > .modal-panel {
-    animation: lh-panel-leave var(--motion-exit) ease-in forwards;
+    animation: lh-panel-leave var(--motion-exit) var(--ease-control) forwards;
   }
 
   .modal-close {
@@ -722,7 +784,7 @@
     border-bottom: 2px solid var(--color-line);
     padding-bottom: 6px;
     color: var(--color-ink-muted);
-    transition: border-color 200ms var(--ease-snappy), color 200ms var(--ease-snappy);
+    transition: border-color var(--motion-control) var(--ease-control), color var(--motion-control) var(--ease-control);
   }
 
   .lh-steps li[data-state="done"] {
@@ -842,7 +904,7 @@
   .notification-toast[data-severity="error"] { --toast-color: var(--color-problem); }
 
   .notification-toast[data-state="closed"] {
-    animation: lh-panel-out var(--motion-exit) ease-in forwards;
+    animation: lh-panel-out var(--motion-exit) var(--ease-control) forwards;
   }
 
   .notification-toast[data-swipe="move"] {
@@ -892,6 +954,10 @@
     from { opacity: 0; transform: translateY(var(--reveal-shift, -4px)); }
   }
 
+  @keyframes lh-mark {
+    from { background-color: var(--color-done-tint); }
+  }
+
   @keyframes lh-panel-in {
     from { opacity: 0; transform: translate(var(--panel-shift-x, 0px), var(--panel-shift, 0.5rem)); }
   }
@@ -927,8 +993,9 @@
     --panel-shift: 0px !important;
     --panel-shift-x: 0px !important;
     --reveal-shift: 0px !important;
+    --press-scale: 1 !important;
     scroll-behavior: auto !important;
-    transition-property: color, background-color, border-color, opacity !important;
+    transition-property: color, background-color, border-color, opacity, display !important;
   }
 }
 
