@@ -61,7 +61,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const baseItemClass =
     'flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-xs leading-[14px] transition-colors';
   const activeClass =
-    'text-brand-blue font-bold shadow-[inset_0_3px_0_var(--color-brand-blue)]';
+    'text-brand-blue font-bold [&>svg]:bg-selected';
   const inactiveClass = 'text-ink-muted font-normal hover:text-ink';
 
   return (
@@ -77,7 +77,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           aria-current={activeView === 'overview' ? 'page' : undefined}
           className={`${baseItemClass} ${activeView === 'overview' ? activeClass : inactiveClass}`}
         >
-          <Home className="h-[22px] w-[22px]" aria-hidden="true" />
+          <Home className="h-7 w-12 rounded-full px-3 py-0.5" aria-hidden="true" />
           <span>Dashboard</span>
         </a>
       )}
@@ -89,7 +89,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           aria-current={activeView === 'inventory' ? 'page' : undefined}
           className={`${baseItemClass} ${activeView === 'inventory' ? activeClass : inactiveClass}`}
         >
-          <Package className="h-[22px] w-[22px]" aria-hidden="true" />
+          <Package className="h-7 w-12 rounded-full px-3 py-0.5" aria-hidden="true" />
           <span>Stock</span>
         </a>
       )}
@@ -100,7 +100,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           onClick={onOpenScanner}
           className={`${baseItemClass} ${inactiveClass}`}
         >
-          <ScanLine className="h-[22px] w-[22px]" aria-hidden="true" />
+          <ScanLine className="h-7 w-12 rounded-full px-3 py-0.5" aria-hidden="true" />
           <span>Scan</span>
         </button>
       )}
@@ -112,7 +112,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           aria-current={activeView === 'quotations' ? 'page' : undefined}
           className={`${baseItemClass} ${activeView === 'quotations' ? activeClass : inactiveClass}`}
         >
-          <FileText className="h-[22px] w-[22px]" aria-hidden="true" />
+          <FileText className="h-7 w-12 rounded-full px-3 py-0.5" aria-hidden="true" />
           <span>Quotes</span>
         </a>
       )}
@@ -124,7 +124,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           aria-current={activeView === 'soa' ? 'page' : undefined}
           className={`${baseItemClass} ${activeView === 'soa' ? activeClass : inactiveClass}`}
         >
-          <FileCheck className="h-[22px] w-[22px]" aria-hidden="true" />
+          <FileCheck className="h-7 w-12 rounded-full px-3 py-0.5" aria-hidden="true" />
           <span>Statements</span>
         </a>
       )}
@@ -135,7 +135,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         aria-label={isInMore ? `More screens and tools. You are on ${getViewTitle(activeView)}.` : 'More screens and tools'}
         className={`${baseItemClass} ${isInMore ? activeClass : inactiveClass}`}
       >
-        <Menu className="h-[22px] w-[22px]" aria-hidden="true" />
+        <Menu className="h-7 w-12 rounded-full px-3 py-0.5" aria-hidden="true" />
         <span>More</span>
       </button>
     </nav>

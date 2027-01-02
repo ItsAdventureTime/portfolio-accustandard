@@ -359,7 +359,7 @@ export const StatementOfAccount: React.FC<StatementOfAccountProps> = ({
       )}
 
       {isLoading ? (
-        <div role="status" className="border border-line bg-canvas-tint px-5 py-6 text-sm text-ink">Loading client invoices…</div>
+        <div role="status" className="lh-panel px-5 py-6 text-sm text-ink">Loading client invoices…</div>
       ) : (
         <RecordTable
           caption={clientName ? `Invoices for ${clientName}` : 'Invoices for all clients'}

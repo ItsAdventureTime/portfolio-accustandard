@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* AccuStandard company letterhead.
-   White paper, blue and red double rule, navy table heads, Archivo variable type.
+/* AccuStandard supply shelf.
+   Cool white room, one brand blue side menu, white panels, drawn products on a shelf.
+   Printed documents keep the company letterhead.
    Tokens are CSS-first (Tailwind v4 @theme); components use semantic names. */
 @theme {
   --font-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
@@ -11,9 +12,14 @@
   --color-brand-red: #e51d24;
   --color-ink: #151a2d;
   --color-ink-muted: #535b75;
+  /* The page. White is for panels, fields, and the logo. */
+  --color-ground: #f1f4fc;
   --color-canvas: #ffffff;
   --color-canvas-tint: #f3f5fb;
   --color-selected: #e7ebf9;
+  --color-head: #dfe6fa;
+  --color-rail-muted: #c9d3f5;
+  --color-track: #c3cbe4;
   --color-line: #d9deee;
   --color-line-control: #7c86a5;
   --color-problem: #9f1219;
@@ -23,9 +29,10 @@
   --color-done: #17603a;
   --color-done-tint: #e6f4ec;
 
-  /* 3px on controls, 0 on table frames. */
-  --radius-sm: 3px;
-  --radius-md: 3px;
+  /* 8px on controls, 14px on panels. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
 
   /* Snappy: something arrives. Control: something already on the page changes. */
   --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
@@ -38,8 +45,8 @@
 :root {
   color-scheme: light;
 
-  /* Includes the 8px double rule, which is drawn inside the header. */
-  --header-height: 86px;
+  /* The logo block of the side menu has the same height. */
+  --header-height: 76px;
   --z-header: 30;
   --z-bottom-nav: 40;
   --z-modal: 70;
@@ -56,19 +63,26 @@
 
 @media (max-width: 1023px) {
   :root {
-    --header-height: 82px;
+    --header-height: 68px;
   }
 }
 
 @layer base {
   * {
     box-sizing: border-box;
-    scrollbar-color: var(--color-line-control) var(--color-canvas-tint);
+    scrollbar-color: var(--color-line-control) transparent;
     scrollbar-width: thin;
   }
 
   html {
     scroll-padding-top: calc(var(--header-height) + 12px);
+  }
+
+  /* The bottom bar must not cover a focused control. */
+  @media (max-width: 1023px) {
+    html {
+      scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    }
   }
 
   /* Table heads stick below the page head, so a focused row must stop below both. */
@@ -85,7 +99,7 @@
     padding-right: env(safe-area-inset-right);
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
-    background: var(--color-canvas);
+    background: var(--color-ground);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 1rem;
@@ -169,10 +183,12 @@
   }
 
   .lh-btn-primary:focus-visible,
-  .lh-btn-danger:focus-visible,
-  .lh-nav-link[aria-current="page"]:focus-visible,
-  .lh-table thead :focus-visible {
+  .lh-btn-danger:focus-visible {
     box-shadow: inset 0 0 0 2px #ffffff;
+  }
+
+  .lh-rail :focus-visible {
+    outline-color: #ffffff;
   }
 
   ::placeholder {
@@ -189,7 +205,7 @@
     z-index: var(--z-skip-link);
     transform: translateY(-180%);
     border: 1px solid var(--color-brand-navy);
-    border-radius: 3px;
+    border-radius: var(--radius-md);
     background: var(--color-canvas);
     padding: 0.75rem 1rem;
     color: var(--color-ink);
@@ -201,27 +217,70 @@
     transform: translateY(0);
   }
 
-  /* Letterhead: the double rule closes the page head, dialogs, and printed pages. */
-  .letterhead-header {
+  /* The logo stands on white, closed by one red line: on top of the side menu, and as the page head on phones. */
+  .lh-topbar {
     position: sticky;
     top: 0;
     z-index: var(--z-header);
-    background: var(--color-canvas);
+    min-height: var(--header-height);
+    background: var(--color-ground);
     color: var(--color-ink);
   }
 
-  .letterhead-header::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 8px;
-    border-top: 3px solid var(--color-brand-blue);
-    border-bottom: 3px solid var(--color-brand-red);
-    pointer-events: none;
+  .lh-logo-block {
+    border-bottom: 4px solid var(--color-brand-red);
+    background: var(--color-canvas);
   }
 
+  @media (max-width: 1023px) {
+    .lh-topbar {
+      border-bottom: 4px solid var(--color-brand-red);
+      background: var(--color-canvas);
+    }
+  }
+
+  .lh-rail {
+    background: var(--color-brand-blue);
+    color: #ffffff;
+    scrollbar-color: var(--color-rail-muted) transparent;
+  }
+
+  .lh-nav-group {
+    padding: 4px 12px;
+    color: var(--color-rail-muted);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
+  .lh-nav-link {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 10px;
+    border-radius: var(--radius-md);
+    padding: 6px 12px;
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+  }
+
+  .lh-nav-link:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  .lh-nav-link[aria-current="page"] {
+    background: #ffffff;
+    color: var(--color-brand-navy);
+    font-weight: 650;
+  }
+
+  @media (pointer: coarse), (max-width: 767px) {
+    .lh-nav-link {
+      min-height: 44px;
+    }
+  }
+
+  /* Printed pages keep the letterhead rule. */
   .lh-double-rule {
     height: 6px;
     border-top: 2px solid var(--color-brand-blue);
@@ -229,33 +288,40 @@
   }
 
   .lh-page-title {
-    font-size: 1.75rem;
-    line-height: 2rem;
-    font-weight: 700;
-    font-stretch: 88%;
+    font-size: 2.25rem;
+    line-height: 2.5rem;
+    font-weight: 750;
+    font-stretch: 92%;
+    letter-spacing: -0.01em;
     color: var(--color-brand-navy);
   }
 
   @media (max-width: 767px) {
     .lh-page-title {
-      font-size: 1.5rem;
-      line-height: 1.75rem;
+      font-size: 1.75rem;
+      line-height: 2rem;
     }
   }
 
   .lh-section-title {
-    font-size: 1.125rem;
-    line-height: 1.5rem;
+    font-size: 1.375rem;
+    line-height: 1.75rem;
     font-weight: 700;
-    font-stretch: 88%;
+    font-stretch: 92%;
     color: var(--color-brand-navy);
   }
 
-  /* Tables. */
-  .lh-table-frame {
-    border: 1px solid var(--color-brand-navy);
-    border-radius: 0;
+  /* White panels on the cool ground need no border and no shadow. */
+  .lh-panel {
+    border-radius: var(--radius-lg);
     background: var(--color-canvas);
+  }
+
+  /* Tables. Clip keeps the round corners and still lets the column names stick to the page. */
+  .lh-table-frame {
+    border-radius: var(--radius-lg);
+    background: var(--color-canvas);
+    overflow: clip;
   }
 
   .lh-table {
@@ -267,10 +333,10 @@
   }
 
   .lh-table thead th {
-    height: 36px;
-    padding: 0 14px;
-    background: var(--color-brand-navy);
-    color: #ffffff;
+    height: 40px;
+    padding: 0 16px;
+    background: var(--color-head);
+    color: var(--color-brand-navy);
     font-size: 0.8125rem;
     line-height: 1.125rem;
     font-weight: 600;
@@ -283,8 +349,8 @@
   }
 
   .lh-table tbody :is(td, th) {
-    height: 46px;
-    padding: 6px 14px;
+    height: 54px;
+    padding: 7px 16px;
     border-bottom: 1px solid var(--color-line);
     color: var(--color-ink);
     vertical-align: middle;
@@ -400,20 +466,363 @@
     min-height: 44px;
   }
 
+  /* Approval path: who decided, whose turn it is, and what comes after. */
+  .lh-path-box {
+    container-type: inline-size;
+  }
+
+  .lh-record-detail .lh-path-box {
+    width: 30rem;
+    max-width: 62vw;
+  }
+
+  .lh-path {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.125rem;
+  }
+
+  .lh-path li {
+    position: relative;
+    padding: 24px 4px 0;
+    text-align: center;
+    color: var(--color-ink-muted);
+  }
+
+  .lh-path li::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    right: 50%;
+    width: 100%;
+    height: 3px;
+    background: var(--color-track);
+  }
+
+  .lh-path li:first-child::before {
+    display: none;
+  }
+
+  .lh-path li:is([data-state="done"], [data-state="current"], [data-state="rejected"])::before {
+    background: var(--color-done);
+  }
+
+  .lh-path-dot {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: grid;
+    width: 19px;
+    height: 19px;
+    z-index: 1;
+    place-items: center;
+    border: 2px solid var(--color-line-control);
+    border-radius: 50%;
+    background: var(--color-canvas);
+    color: #ffffff;
+    transform: translateX(-50%);
+  }
+
+  [data-state="done"] > .lh-path-dot {
+    border-color: var(--color-done);
+    background: var(--color-done);
+  }
+
+  [data-state="current"] > .lh-path-dot {
+    border: 6px solid var(--color-brand-blue);
+  }
+
+  [data-state="rejected"] > .lh-path-dot {
+    border-color: var(--color-problem);
+    background: var(--color-problem);
+  }
+
+  [data-state="skipped"] > .lh-path-dot {
+    border-style: dashed;
+  }
+
+  .lh-path strong {
+    display: block;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .lh-path [data-state="current"] {
+    color: var(--color-brand-navy);
+    font-weight: 600;
+  }
+
+  .lh-path [data-state="rejected"] {
+    color: var(--color-problem);
+    font-weight: 600;
+  }
+
+  /* Among the facts of a record the path starts at the left, like every other fact. */
+  .lh-record-detail dd .lh-path li {
+    padding-inline: 0 8px;
+    text-align: left;
+  }
+
+  .lh-record-detail dd .lh-path li::before {
+    right: auto;
+    left: -100%;
+  }
+
+  .lh-record-detail dd .lh-path-dot {
+    left: 0;
+    transform: none;
+  }
+
+  /* Narrow places, such as the facts of a phone card, read from top to bottom. */
+  @container (max-width: 17rem) {
+    .lh-path {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lh-path li {
+      padding: 0 0 12px 30px;
+      text-align: left;
+    }
+
+    .lh-path li:last-child {
+      padding-bottom: 0;
+    }
+
+    .lh-path-dot {
+      left: 0;
+      transform: none;
+    }
+
+    .lh-path li::before {
+      top: auto;
+      right: auto;
+      bottom: calc(100% - 4px);
+      left: 8px;
+      width: 3px;
+      height: calc(100% - 12px);
+    }
+  }
+
+  /* Documents that wait for a decision. */
+  .lh-approvals {
+    container-type: inline-size;
+    border-radius: var(--radius-lg);
+    background: var(--color-canvas);
+    overflow: clip;
+  }
+
+  .lh-approvals > li {
+    padding: 14px 20px;
+    transition: background-color var(--motion-control) var(--ease-control);
+  }
+
+  .lh-approvals > li + li {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .lh-approvals > li[data-open="true"] {
+    background: var(--color-selected);
+  }
+
+  .lh-approval-row {
+    display: grid;
+    grid-template-areas:
+      "picture name name"
+      "path path path"
+      "amount amount toggle";
+    grid-template-columns: 52px minmax(0, 1fr) 96px;
+    align-items: center;
+    gap: 14px 16px;
+  }
+
+  .lh-approval-row > :nth-child(1) { grid-area: picture; }
+  .lh-approval-row > :nth-child(2) { grid-area: name; }
+  .lh-approval-row > :nth-child(3) { grid-area: path; }
+  .lh-approval-row > :nth-child(4) { grid-area: amount; }
+  .lh-approval-row > :nth-child(5) { grid-area: toggle; }
+
+  @container (min-width: 34rem) {
+    .lh-approval-row > :nth-child(4) { text-align: right; }
+
+    .lh-approval-row {
+      grid-template-areas:
+        "picture name amount toggle"
+        "path path path path";
+      grid-template-columns: 56px minmax(0, 1fr) auto 84px;
+    }
+  }
+
+  @container (min-width: 58rem) {
+    .lh-approval-row {
+      grid-template-areas: "picture name path amount toggle";
+      grid-template-columns: 60px minmax(0, 14rem) minmax(0, 1fr) 7.25rem 84px;
+      gap: 16px;
+    }
+  }
+
+  @container (min-width: 68rem) {
+    .lh-approval-row {
+      grid-template-columns: 60px minmax(0, 18rem) minmax(0, 1fr) 7.25rem 84px;
+    }
+  }
+
+  .lh-approvals .lh-record-detail {
+    margin-top: 16px;
+    border-top: 1px solid var(--color-track);
+    padding-top: 16px;
+    font-size: 0.875rem;
+  }
+
+  .lh-decision {
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  @container (max-width: 33.99rem) {
+    .lh-decision > button {
+      flex: 1 1 0;
+      padding-inline: 10px;
+    }
+  }
+
+  /* Drawn products stand on one shelf per row. */
+  .lh-picture {
+    display: block;
+    width: 44px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+
+  .lh-picture > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .lh-approval-row > .lh-picture {
+    width: 100%;
+    height: 56px;
+  }
+
+  .lh-shelf {
+    --shelf-columns: 2;
+    display: grid;
+    grid-template-columns: repeat(var(--shelf-columns), minmax(0, 1fr));
+    row-gap: 24px;
+    border-radius: 3px;
+    overflow: clip;
+  }
+
+  @media (min-width: 640px) {
+    .lh-shelf { --shelf-columns: 4; }
+  }
+
+  @media (min-width: 1280px) {
+    .lh-shelf { --shelf-columns: 8; }
+    .lh-shelf[data-long="true"] { --shelf-columns: 7; }
+  }
+
+  .lh-shelf li {
+    position: relative;
+    padding-right: 12px;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    text-wrap: balance;
+  }
+
+  .lh-shelf-art {
+    display: flex;
+    height: 116px;
+    align-items: flex-end;
+    /* One pixel over the next place, so the shelf has no seams. */
+    margin-right: -13px;
+    margin-bottom: 12px;
+    border-bottom: 11px solid var(--color-brand-navy);
+    box-sizing: content-box;
+    padding-left: 2px;
+  }
+
+  /* The shelf runs on to the wall, also behind an empty place. */
+  .lh-shelf li:last-child::after {
+    content: "";
+    position: absolute;
+    top: 116px;
+    left: 100%;
+    width: 100vw;
+    height: 11px;
+    background: var(--color-brand-navy);
+    pointer-events: none;
+  }
+
+  .lh-shelf-art > svg {
+    transition: transform var(--motion-control) var(--ease-control);
+  }
+
+  @media (hover: hover) {
+    .lh-shelf li:hover .lh-shelf-art > svg {
+      transform: translateY(var(--lift, -5px));
+    }
+  }
+
+  .lh-shelf-name {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  /* The whole product is the link. */
+  .lh-shelf-name::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--radius-md);
+  }
+
+  .lh-shelf-name:hover {
+    color: var(--color-brand-blue);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .lh-shelf-name:focus-visible {
+    outline: none;
+  }
+
+  .lh-shelf-name:focus-visible::before {
+    outline: 2px solid var(--color-brand-blue);
+    outline-offset: -2px;
+  }
+
+  .lh-shelf-count {
+    display: block;
+    margin-top: 2px;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    font-weight: 700;
+  }
+
   /* One line of totals above a list. */
   .lh-totals {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 12px 40px;
-    border-block: 1px solid var(--color-brand-navy);
-    padding: 12px 2px;
+    border-radius: var(--radius-lg);
+    background: var(--color-canvas);
+    padding: 16px 20px;
   }
 
   .lh-totals h2 {
-    font-size: 1rem;
-    line-height: 1.375rem;
-    font-stretch: 88%;
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    font-stretch: 92%;
     color: var(--color-brand-navy);
   }
 
@@ -430,8 +839,8 @@
   }
 
   .lh-totals dd {
-    font-size: 1.125rem;
-    line-height: 1.5rem;
+    font-size: 1.25rem;
+    line-height: 1.625rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -444,10 +853,10 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 38px;
+    min-height: 40px;
     padding: 0 16px;
     border: 1px solid;
-    border-radius: 3px;
+    border-radius: var(--radius-md);
     font-size: 0.875rem;
     font-weight: 600;
   }
@@ -545,7 +954,7 @@
   .lh-input,
   .lh-filter {
     border: 1px solid var(--color-line-control);
-    border-radius: 3px;
+    border-radius: var(--radius-md);
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-size: 0.875rem;
@@ -555,13 +964,13 @@
   .lh-input {
     display: block;
     width: 100%;
-    min-height: 42px;
+    min-height: 44px;
     padding-inline: 12px;
   }
 
   .lh-filter {
-    min-height: 38px;
-    padding-inline: 10px;
+    min-height: 40px;
+    padding-inline: 12px;
   }
 
   /* After .lh-input, so an icon or a currency sign keeps its room. */
@@ -585,7 +994,7 @@
     min-height: 26px;
     margin-right: 12px;
     border: 1px solid var(--color-line-control);
-    border-radius: 3px;
+    border-radius: var(--radius-md);
     background: var(--color-canvas-tint);
     padding: 0 10px;
     color: var(--color-ink);
@@ -603,8 +1012,7 @@
   }
 
   .lh-menu-surface {
-    border: 1px solid var(--color-line-control);
-    border-radius: 3px;
+    border-radius: var(--radius-lg);
     background: var(--color-canvas);
     box-shadow: var(--shadow-menu);
   }
@@ -671,8 +1079,7 @@
     flex-direction: column;
     overflow-x: hidden;
     overflow-y: auto;
-    border: 1px solid var(--color-brand-navy);
-    border-radius: 3px;
+    border-radius: var(--radius-lg);
     background: var(--color-canvas);
     color: var(--color-ink);
     box-shadow: var(--shadow-drawer);
@@ -681,8 +1088,7 @@
 
   .modal-viewport--sheet > .modal-panel {
     --panel-shift: 2rem;
-    border-width: 1px 0 0;
-    border-radius: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
 
   /* Tablets open the menu from a button at the top left, so it comes from that side. */
@@ -697,7 +1103,7 @@
       --panel-shift: 0px;
       --panel-shift-x: -2rem;
       max-height: none;
-      border-width: 0 1px 0 0;
+      border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
     }
   }
 
@@ -719,7 +1125,7 @@
     align-items: center;
     justify-content: center;
     border: 1px solid transparent;
-    border-radius: 3px;
+    border-radius: var(--radius-md);
     color: var(--color-ink-muted);
   }
 
@@ -736,18 +1142,7 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
-    padding: 1.125rem 1.25rem 1.375rem;
-  }
-
-  .lh-dialog-head::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 6px;
-    border-top: 2px solid var(--color-brand-blue);
-    border-bottom: 2px solid var(--color-brand-red);
+    padding: 1.25rem 1.25rem 0.5rem;
   }
 
   .lh-dialog-foot {
@@ -889,8 +1284,7 @@
     display: flex;
     align-items: flex-start;
     gap: 0.75rem;
-    border: 1px solid var(--toast-color);
-    border-radius: 3px;
+    border-radius: var(--radius-lg);
     background: var(--color-canvas);
     box-shadow: var(--shadow-menu);
     padding: 0.625rem 0.5rem 0.625rem 0.875rem;
@@ -933,7 +1327,7 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    border-radius: 3px;
+    border-radius: var(--radius-md);
     color: var(--color-ink-muted);
   }
 
@@ -994,6 +1388,7 @@
     --panel-shift-x: 0px !important;
     --reveal-shift: 0px !important;
     --press-scale: 1 !important;
+    --lift: 0px !important;
     scroll-behavior: auto !important;
     transition-property: color, background-color, border-color, opacity, display !important;
   }

@@ -8,11 +8,13 @@ import {
   RFQ_DOCUMENT_ID,
   RfqDocument,
 } from '@/components/documents/PrintedDocuments';
+import { ApprovalPath } from '@/components/common/ApprovalPath';
 import { FilterBar, FilterSelect, PageHeader, RecordTable, ViewSwitch, type RecordColumn } from '@/components/common/RecordTable';
 import { canSubmitQuotations, canWriteQuotations, selectActiveRfqs, selectWaitingQuotes, type ApprovalRecord, type Role } from '@/lib/permissions';
+import { ProductDrawing } from '@/components/illustrations/ProductDrawing';
+import { findSku } from '@/lib/stock';
 import { useSearchText, useUrlChoice } from '@/lib/useUrlState';
 import {
-  describeApprovalSummary,
   describeQuotationWorkflow,
   formatDate,
   formatPeso,
@@ -23,6 +25,7 @@ import {
 interface QuotationGeneratorProps {
   rfqList: any[];
   quotationsList: any[];
+  inventoryList: any[];
   approvalsList: readonly ApprovalRecord[];
   viewAsRole: Role;
   onOpenPrintModal: (title: string, elementId: string, content: React.ReactNode) => void;
@@ -44,6 +47,7 @@ function describeRfq(rfq: any, hasQuotation: boolean): { label: string; tone: Wo
 export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
   rfqList,
   quotationsList,
+  inventoryList,
   approvalsList,
   viewAsRole,
   onOpenPrintModal,
@@ -148,6 +152,7 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
         <RecordTable
           key="quotations"
           caption="Quotations"
+          picture={(quote) => <ProductDrawing sku={findSku(inventoryList, quote.itemDescription)} />}
           rows={shown}
           allRows={quotations}
           rowId={(quote) => String(quote.id)}
@@ -170,7 +175,7 @@ export const QuotationGenerator: React.FC<QuotationGeneratorProps> = ({
             },
             { label: 'Contact', value: quote.clientName || 'Not recorded' },
             { label: 'RFQ', value: quote.rfqNo || 'None linked' },
-            { label: 'Approval', value: quote.approval ? describeApprovalSummary(quote.approval) : 'Not submitted' },
+            { label: 'Approval', value: quote.approval ? <ApprovalPath approval={quote.approval} viewAsRole={viewAsRole} /> : 'Not submitted' },
             ...(quote.clientPoReference ? [{ label: 'Client order', value: `${quote.clientPoReference}, ${formatDate(quote.clientApprovalDate)}` }] : []),
           ]}
           actions={(quote) => (

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { AccustandardLogo } from '@/components/brand/AccustandardLogo';
 import {
   getNavigationGroups,
   getViewHref,
@@ -45,56 +46,50 @@ export const SideNav: React.FC<SideNavProps> = ({
   return (
     <aside
       aria-label="Sidebar"
-      className="no-print hidden w-[216px] shrink-0 bg-canvas-tint lg:block"
+      className="lh-rail no-print hidden w-[240px] shrink-0 lg:block"
     >
-      <nav
-        aria-label="Primary navigation"
-        className="sticky top-[var(--header-height)] max-h-[calc(100dvh-var(--header-height))] overflow-y-auto px-3 py-5"
-      >
-        {groups.map((group) => (
-          <div key={group.group ?? 'top'} className="mb-3 last:mb-0">
-            {group.group && (
-              <p className="px-3 py-1 text-xs leading-4 font-normal text-ink-muted">
-                {group.group}
-              </p>
-            )}
-            <ul className="space-y-0.5">
-              {group.items.map((item) => {
-                const isActive = activeView === item.view;
-                return (
-                  <li key={item.view}>
-                    <a
-                      href={getViewHref(item.view, pathname)}
-                      onClick={(event) => handleLinkClick(event, item.view)}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={`lh-nav-link flex min-h-[36px] items-center gap-2.5 rounded-[3px] px-3 text-sm leading-5 transition-colors ${
-                        isActive
-                          ? 'bg-brand-navy font-semibold text-white'
-                          : 'font-medium text-[#2a3152] hover:bg-selected/70 hover:text-brand-navy'
-                      }`}
-                    >
-                      <span className="truncate">{item.label}</span>
-                      {item.count !== null && (
-                        <>
-                          {item.spokenCount && <span className="sr-only">, {item.spokenCount}</span>}
-                          <span
-                            aria-hidden="true"
-                            className={`ml-auto font-semibold tabular-nums ${
-                              isActive ? 'text-white' : 'text-ink-muted'
-                            }`}
-                          >
-                            {item.count}
-                          </span>
-                        </>
-                      )}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
+      <div className="sticky top-0 flex max-h-dvh flex-col">
+        <div className="lh-logo-block flex h-[var(--header-height)] shrink-0 items-center justify-center">
+          <AccustandardLogo className="[&>svg]:w-[196px]" />
+        </div>
+        <nav
+          aria-label="Primary navigation"
+          className="min-h-0 overflow-y-auto px-3 py-5"
+        >
+          {groups.map((group) => (
+            <div key={group.group ?? 'top'} className="mb-3 last:mb-0">
+              {group.group && (
+                <p className="lh-nav-group">
+                  {group.group}
+                </p>
+              )}
+              <ul className="space-y-0.5">
+                {group.items.map((item) => {
+                  const isActive = activeView === item.view;
+                  return (
+                    <li key={item.view}>
+                      <a
+                        href={getViewHref(item.view, pathname)}
+                        onClick={(event) => handleLinkClick(event, item.view)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className="lh-nav-link"
+                      >
+                        <span className="truncate">{item.label}</span>
+                        {item.count !== null && (
+                          <>
+                            {item.spokenCount && <span className="sr-only">, {item.spokenCount}</span>}
+                            <span aria-hidden="true" className="ml-auto font-semibold tabular-nums">{item.count}</span>
+                          </>
+                        )}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
     </aside>
   );
 };

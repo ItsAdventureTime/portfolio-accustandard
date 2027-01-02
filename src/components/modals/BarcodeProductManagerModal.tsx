@@ -57,7 +57,7 @@ function BarcodeList({ onClose, products, canEdit, onSaveBarcode, onFindInInvent
         {shown.length === 0 ? (
           <p>No products match this search.</p>
         ) : (
-          <ul className="divide-y divide-line border border-line">
+          <ul className="divide-y divide-line rounded-md border border-line">
             {shown.map((item) => (
               <li key={item.sku} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">

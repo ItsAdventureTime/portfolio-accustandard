@@ -281,15 +281,7 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
   };
 
   return (
-    <div className="workspace-shell flex min-h-[100dvh] w-full flex-col bg-canvas font-sans text-ink antialiased">
-      <Header
-        viewAsRole={role}
-        connectionState={connection}
-        onOpenMobileDrawer={() => open('menu')}
-        qboQueueCount={roleScopedData.queuedQboItems.length}
-        {...menuActions}
-      />
-
+    <div className="workspace-shell flex min-h-[100dvh] w-full flex-col bg-ground font-sans text-ink antialiased">
       <div className="sr-only" role="status" aria-live="polite">
         {isLoading ? 'Connecting to the server.' : isLive ? 'Connected to the server.' : 'The server is not connected. You see sample data.'}
       </div>
@@ -306,116 +298,129 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
           onSelectView={goTo}
         />
 
-        <main
-          id="main-content"
-          aria-label={getViewTitle(activeView)}
-          aria-busy={isLoading}
-          className="min-w-0 flex-1 bg-canvas px-4 py-5 pb-24 lg:px-8 lg:py-[26px] lg:pb-10"
-        >
-          {connection === 'offline' && (
-            <p className="mb-5 border border-line bg-canvas-tint px-4 py-2.5 text-sm text-ink">
-              <strong className="font-semibold">Sample data.</strong> The server is not connected, so your changes stay in this browser until you reload.
-            </p>
-          )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Header
+            viewAsRole={role}
+            connectionState={connection}
+            onOpenMobileDrawer={() => open('menu')}
+            qboQueueCount={roleScopedData.queuedQboItems.length}
+            {...menuActions}
+          />
 
-          {isLive && demoStatus && (demoStatus.changed || activeView === 'overview') && (
-            <DemoNotice status={demoStatus} onReset={() => open('reset')} />
-          )}
-
-          <div key={`${activeView}-${visit}`} className="lh-view" data-moved={hasMoved}>
-            {activeView === 'overview' && (
-              <ExecutiveOverview
-                approvalsList={roleScopedData.pendingApprovals}
-                allApprovals={records.approvals}
-                poList={records.purchaseOrders}
-                rfpList={records.rfps}
-                quotationsList={records.quotations}
-                vendorInvoices={records.vendorInvoices}
-                roleScopedData={roleScopedData}
-                viewAsRole={role}
-                pathname={pathname}
-                onApproveItem={workspace.approve}
-                onRejectItem={workspace.reject}
-                onSelectView={goTo}
-                onOpenQBOQueue={() => open('qbo')}
-              />
+          <main
+            id="main-content"
+            aria-label={getViewTitle(activeView)}
+            aria-busy={isLoading}
+            className="min-w-0 flex-1 px-4 pb-28 pt-6 lg:px-8 lg:pb-12 lg:pt-3"
+          >
+            {connection === 'offline' && (
+              <p className="lh-panel mb-6 px-5 py-3 text-sm text-ink">
+                <strong className="font-semibold">Sample data.</strong> The server is not connected, so your changes stay in this browser until you reload.
+              </p>
             )}
 
-            {activeView === 'inventory' && (
-              <InventoryControl
-                inventoryList={records.inventory}
-                replenishmentPlannerList={records.replenishment}
-                viewAsRole={role}
-                onOpenAddStock={() => open('stock')}
-                onOrder={openPurchaseOrder}
-                onOpenProductManager={() => open('barcodes')}
-                onOpenScanner={() => open('scanner')}
-              />
+            {isLive && demoStatus && (demoStatus.changed || activeView === 'overview') && (
+              <DemoNotice status={demoStatus} onReset={() => open('reset')} />
             )}
 
-            {activeView === 'quotations' && (
-              <QuotationGenerator
-                rfqList={records.rfqs}
-                quotationsList={records.quotations}
-                approvalsList={records.approvals}
-                viewAsRole={role}
-                onOpenPrintModal={openPrint}
-                onOpenCreateModal={(rfq) => open('quotation', rfq ?? null)}
-                onSubmitForApproval={workspace.submitQuotation}
-                onOpenClientRoiModal={(rfq) => open('roi', rfq)}
-                onOpenClientAcceptanceModal={(quote) => open('acceptance', quote)}
-              />
-            )}
+            <div key={`${activeView}-${visit}`} className="lh-view" data-moved={hasMoved}>
+              {activeView === 'overview' && (
+                <ExecutiveOverview
+                  approvalsList={roleScopedData.pendingApprovals}
+                  allApprovals={records.approvals}
+                  poList={records.purchaseOrders}
+                  rfpList={records.rfps}
+                  quotationsList={records.quotations}
+                  vendorInvoices={records.vendorInvoices}
+                  inventoryList={records.inventory}
+                  roleScopedData={roleScopedData}
+                  viewAsRole={role}
+                  pathname={pathname}
+                  onApproveItem={workspace.approve}
+                  onRejectItem={workspace.reject}
+                  onSelectView={goTo}
+                  onOpenQBOQueue={() => open('qbo')}
+                />
+              )}
 
-            {activeView === 'soa' && (
-              <StatementOfAccount
-                soaRows={records.soaRows}
-                isLoading={isLoading}
-                viewAsRole={role}
-                onOpenPrintModal={openPrint}
-                onOpenExportModal={openExport}
-                onAllocateCollection={workspace.allocateCheck}
-                onSaveInvoice={workspace.saveInvoice}
-                onDeleteInvoice={workspace.deleteInvoice}
-              />
-            )}
+              {activeView === 'inventory' && (
+                <InventoryControl
+                  inventoryList={records.inventory}
+                  replenishmentPlannerList={records.replenishment}
+                  viewAsRole={role}
+                  onOpenAddStock={() => open('stock')}
+                  onOrder={openPurchaseOrder}
+                  onOpenProductManager={() => open('barcodes')}
+                  onOpenScanner={() => open('scanner')}
+                />
+              )}
 
-            {(activeView === 'purchasing' || activeView === 'receiving') && (
-              <PurchasingReceiving
-                mode={activeView}
-                poList={records.purchaseOrders}
-                approvalsList={records.approvals}
-                vendorInvoices={records.vendorInvoices}
-                viewAsRole={role}
-                onOpenAddPO={() => openPurchaseOrder(null)}
-                onOpenReceivingModal={(poId) => open('receiving', poId ?? null)}
-                onOpenVendorInvoiceModal={(order) => open('vendorInvoice', order)}
-                onOpenThreeWayMatchModal={(order) => open('match', order)}
-                onApproveItem={workspace.approve}
-                onRejectItem={workspace.reject}
-              />
-            )}
+              {activeView === 'quotations' && (
+                <QuotationGenerator
+                  rfqList={records.rfqs}
+                  inventoryList={records.inventory}
+                  quotationsList={records.quotations}
+                  approvalsList={records.approvals}
+                  viewAsRole={role}
+                  onOpenPrintModal={openPrint}
+                  onOpenCreateModal={(rfq) => open('quotation', rfq ?? null)}
+                  onSubmitForApproval={workspace.submitQuotation}
+                  onOpenClientRoiModal={(rfq) => open('roi', rfq)}
+                  onOpenClientAcceptanceModal={(quote) => open('acceptance', quote)}
+                />
+              )}
 
-            {activeView === 'rfp' && (
-              <RequestForPayment
-                rfpList={records.rfps}
-                approvalsList={records.approvals}
-                onOpenAddRFP={() => open('payment')}
-                onReleaseRFP={workspace.releasePayment}
-              />
-            )}
+              {activeView === 'soa' && (
+                <StatementOfAccount
+                  soaRows={records.soaRows}
+                  isLoading={isLoading}
+                  viewAsRole={role}
+                  onOpenPrintModal={openPrint}
+                  onOpenExportModal={openExport}
+                  onAllocateCollection={workspace.allocateCheck}
+                  onSaveInvoice={workspace.saveInvoice}
+                  onDeleteInvoice={workspace.deleteInvoice}
+                />
+              )}
 
-            {activeView === 'admin' && (
-              <SystemAuditTrail
-                auditLogs={records.auditLogs}
-                viewAsRole={role}
-                onSaveUser={workspace.saveUser}
-                onOpenStartupImportModal={() => open('importCheck')}
-                onOpenReset={() => open('reset')}
-              />
-            )}
-          </div>
-        </main>
+              {(activeView === 'purchasing' || activeView === 'receiving') && (
+                <PurchasingReceiving
+                  mode={activeView}
+                  poList={records.purchaseOrders}
+                  approvalsList={records.approvals}
+                  vendorInvoices={records.vendorInvoices}
+                  viewAsRole={role}
+                  onOpenAddPO={() => openPurchaseOrder(null)}
+                  onOpenReceivingModal={(poId) => open('receiving', poId ?? null)}
+                  onOpenVendorInvoiceModal={(order) => open('vendorInvoice', order)}
+                  onOpenThreeWayMatchModal={(order) => open('match', order)}
+                  onApproveItem={workspace.approve}
+                  onRejectItem={workspace.reject}
+                />
+              )}
+
+              {activeView === 'rfp' && (
+                <RequestForPayment
+                  rfpList={records.rfps}
+                  approvalsList={records.approvals}
+                  viewAsRole={role}
+                  onOpenAddRFP={() => open('payment')}
+                  onReleaseRFP={workspace.releasePayment}
+                />
+              )}
+
+              {activeView === 'admin' && (
+                <SystemAuditTrail
+                  auditLogs={records.auditLogs}
+                  viewAsRole={role}
+                  onSaveUser={workspace.saveUser}
+                  onOpenStartupImportModal={() => open('importCheck')}
+                  onOpenReset={() => open('reset')}
+                />
+              )}
+            </div>
+          </main>
+        </div>
       </div>
 
       <BottomNav

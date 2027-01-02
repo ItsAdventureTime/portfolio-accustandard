@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { RecordTable, type RecordColumn } from '@/components/common/RecordTable';
+import { StockShelf } from '@/components/common/StockShelf';
 import {
   canAccessView,
   findFilters,
@@ -12,7 +11,9 @@ import {
   type AppView,
   type ViewFilters,
 } from '@/lib/navigation';
+import { findSku, groupShelfProducts } from '@/lib/stock';
 import { useDecisionFocus } from '@/lib/useDecisionFocus';
+import { ApprovalList, type PendingApproval } from './ApprovalList';
 import {
   canApproveApprovalStage,
   canRejectApprovalStage,
@@ -20,23 +21,21 @@ import {
   getNextApprovalStage,
   type ApprovalRecord,
   type ApprovalStage,
+  type InventoryRecord,
   type PurchaseOrderRecord,
   type Role,
   type RoleScopedDashboardData,
 } from '@/lib/permissions';
 import {
-  describeApprovalStageCell,
   describePaymentRequestWorkflow,
   describePurchaseOrderWorkflow,
   describeQuotationWorkflow,
   formatCount,
   formatDate,
   formatPeso,
-  getApproveActionLabel,
   parseDateTimestamp,
   type PaymentRequestLike,
   type QuotationLike,
-  type StageCellDisplay,
   type VendorInvoiceLike,
 } from '@/lib/workflow';
 
@@ -47,6 +46,7 @@ interface ExecutiveOverviewProps {
   rfpList: readonly PaymentRequestLike[];
   quotationsList: readonly QuotationLike[];
   vendorInvoices: readonly VendorInvoiceLike[];
+  inventoryList: readonly InventoryRecord[];
   roleScopedData: RoleScopedDashboardData;
   viewAsRole: Role;
   pathname: string;
@@ -54,24 +54,6 @@ interface ExecutiveOverviewProps {
   onRejectItem: (id: string, stage: ApprovalStage) => Promise<boolean>;
   onSelectView: (view: AppView, filters?: ViewFilters) => void;
   onOpenQBOQueue?: () => void;
-}
-
-interface EnrichedApproval {
-  id: string;
-  qrn: string;
-  type: string;
-  maker: string;
-  amount: number;
-  submittedDate: string;
-  submittedTs: number;
-  counterparty: string;
-  detailPrimaryLabel: string;
-  detailPrimaryValue: string;
-  shortageReason: string | null;
-  detailSecondaryLabel: string;
-  detailSecondaryValue: string;
-  nextStage: ApprovalStage;
-  approval: ApprovalRecord;
 }
 
 interface OperationalDocumentRow {
@@ -88,23 +70,15 @@ interface OperationalDocumentRow {
 
 const ROLES_WITHOUT_APPROVAL_STAGE = new Set<Role>(['Warehouse', 'Sales']);
 
-const STAGE_CLASS: Record<Exclude<StageCellDisplay['kind'], 'approved'>, string> = {
-  yours: 'font-bold text-brand-blue',
-  rejected: 'font-semibold text-problem',
-  after: 'text-ink-muted',
-  waiting: 'text-ink-muted',
-  not_needed: 'text-ink-muted',
-};
+/** The products on the dashboard shelf: one row on a wide screen. */
+const SHELF_PRODUCTS = 8;
 
-const ApprovedBy = ({ children }: { children: React.ReactNode }) => (
-  <span className="inline-flex items-center gap-1 align-bottom">
-    <Check className="h-4 w-4 shrink-0 text-done" aria-hidden="true" />
-    <span>{children}</span>
-  </span>
-);
+const SMALL_NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 
-const StageCell = ({ cell }: { cell: StageCellDisplay }) =>
-  cell.kind === 'approved' ? <ApprovedBy>{cell.text}</ApprovedBy> : <span className={STAGE_CLASS[cell.kind]}>{cell.text}</span>;
+function describeDecisions(count: number): string {
+  if (count === 0) return 'Nothing needs your decision';
+  return `${SMALL_NUMBERS[count] ?? formatCount(count)} ${count === 1 ? 'document needs' : 'documents need'} your decision`;
+}
 
 interface WorkListProps {
   title: string;
@@ -121,7 +95,7 @@ function WorkList({ title, caption, rows, renderLink, hasOwner = false }: WorkLi
   const nextStep = (row: OperationalDocumentRow) =>
     hasOwner ? row.nextStep : renderLink(row, row.nextStep, 'lh-tap font-semibold text-brand-blue underline underline-offset-4');
   return (
-    <section aria-label={title} className="space-y-2.5">
+    <section aria-label={title} className="space-y-3">
       <h2 className="lh-section-title">{title}</h2>
       <div className="lh-table-frame hidden lg:block">
         <table className="lh-table">
@@ -158,9 +132,9 @@ function WorkList({ title, caption, rows, renderLink, hasOwner = false }: WorkLi
           </tbody>
         </table>
       </div>
-      <ul className="border border-brand-navy lg:hidden">
+      <ul className="lh-panel lg:hidden">
         {rows.map((row) => (
-          <li key={row.key} className="border-b border-line px-3.5 py-2 text-sm text-ink last:border-b-0">
+          <li key={row.key} className="border-b border-line px-4 py-2.5 text-sm text-ink last:border-b-0">
             <div className="flex items-center justify-between gap-3">
               {renderLink(row, row.docNumber, 'lh-tap font-semibold text-brand-blue underline underline-offset-4')}
               <span className="font-semibold">{formatPeso(row.amount)}</span>
@@ -185,6 +159,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   rfpList,
   quotationsList,
   vendorInvoices,
+  inventoryList,
   roleScopedData,
   viewAsRole,
   pathname,
@@ -196,88 +171,74 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   const hasApprovalRole = !ROLES_WITHOUT_APPROVAL_STAGE.has(viewAsRole);
 
   const [busyApprovalId, setBusyApprovalId] = useState<string | null>(null);
-  const [rejectTarget, setRejectTarget] = useState<EnrichedApproval | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<PendingApproval | null>(null);
   const [isRejectOpen, setIsRejectOpen] = useState(false);
   const { isLocked, finishDecision, failDecision } = useDecisionFocus(busyApprovalId !== null);
 
-  const enrichedApprovals = useMemo<EnrichedApproval[]>(() => {
-    const rows: EnrichedApproval[] = [];
+  const enrichedApprovals = useMemo<PendingApproval[]>(() => {
+    const rows: PendingApproval[] = [];
 
     for (const item of approvalsList) {
       const nextStage = getNextApprovalStage(item);
       if (!nextStage || !canApproveApprovalStage(viewAsRole, nextStage, item)) continue;
-      const id = String(item.id ?? item.qrn ?? '');
       const qrn = String(item.qrn ?? '');
       const type = String(item.type ?? 'Document');
-      const maker = String(item.maker ?? 'Unknown');
       const amount = Number(item.totalAmount ?? 0);
+      const addRow = (rawDate: unknown, recordAmount: unknown, row: Pick<PendingApproval, 'counterparty' | 'subject' | 'sku' | 'facts'>) =>
+        rows.push({
+          ...row,
+          facts: [...row.facts, { label: 'Submitted', value: formatDate(rawDate) }],
+          id: String(item.id ?? item.qrn ?? ''),
+          qrn,
+          type,
+          amount: Number.isFinite(amount) ? amount : Number(recordAmount ?? 0),
+          submittedDate: formatDate(rawDate),
+          submittedTs: parseDateTimestamp(rawDate),
+          nextStage,
+          approval: item,
+        });
 
       if (type === 'Purchase Order') {
         const po = poList.find((entry) => entry.poNumber === qrn);
-        const rawDate = item.createdAt || po?.createdAt || po?.orderDate;
-        const poQty = Number(po?.poQty ?? 0);
-        const rrQty = Number(po?.rrQtyReceived ?? 0);
-        const desc = String(po?.itemDescription ?? 'Purchase order item');
-        rows.push({
-          id,
-          qrn,
-          type,
-          maker,
-          amount: Number.isFinite(amount) ? amount : Number(po?.totalAmount ?? 0),
-          submittedDate: formatDate(rawDate),
-          submittedTs: parseDateTimestamp(rawDate),
+        const ordered = Number(po?.poQty ?? 0);
+        addRow(item.createdAt || po?.createdAt || po?.orderDate, po?.totalAmount, {
           counterparty: String(po?.vendorName || 'Vendor not recorded'),
-          detailPrimaryLabel: 'Order',
-          detailPrimaryValue: poQty > 0 ? `${desc}, ${formatCount(poQty)} units` : desc,
-          shortageReason: po?.shortageReason ? String(po.shortageReason) : null,
-          detailSecondaryLabel: 'Received',
-          detailSecondaryValue: poQty > 0 ? `${formatCount(rrQty)} of ${formatCount(poQty)}` : '0 of 0',
-          nextStage,
-          approval: item,
+          subject: String(po?.itemDescription ?? 'Purchase order item'),
+          sku: po?.sku ? String(po.sku) : undefined,
+          facts: [
+            { label: 'Ordered', value: `${formatCount(ordered)} ${ordered === 1 ? 'unit' : 'units'}` },
+            ...(po?.shortageReason ? [{ label: 'Shortage exception', value: String(po.shortageReason) }] : []),
+            { label: 'Received', value: `${formatCount(po?.rrQtyReceived)} of ${formatCount(ordered)}` },
+          ],
         });
       } else if (type === 'Request for Payment') {
         const rfp = rfpList.find((entry) => entry.rfpNo === qrn);
-        const rawDate = item.createdAt || rfp?.createdAt;
-        rows.push({
-          id,
-          qrn,
-          type,
-          maker,
-          amount: Number.isFinite(amount) ? amount : Number(rfp?.amount ?? 0),
-          submittedDate: formatDate(rawDate),
-          submittedTs: parseDateTimestamp(rawDate),
+        addRow(item.createdAt || rfp?.createdAt, rfp?.amount, {
           counterparty: String(rfp?.payee || 'Payee not recorded'),
-          detailPrimaryLabel: 'Purpose',
-          detailPrimaryValue: String(rfp?.description || 'Payment request'),
-          shortageReason: null,
-          detailSecondaryLabel: 'Account',
-          detailSecondaryValue: String(rfp?.glAccount || 'Not recorded'),
-          nextStage,
-          approval: item,
+          subject: String(rfp?.description || 'Payment request'),
+          facts: [
+            { label: 'Document type', value: 'Payment request' },
+            { label: 'Expense account', value: String(rfp?.glAccount || 'Not recorded') },
+          ],
         });
       } else {
         const quote = quotationsList.find((entry) => entry.qrn === qrn);
-        const rawDate = item.createdAt || quote?.quotationDate;
         const items = (quote?.items ?? []) as any[];
         const lines: any[] = items.length > 0 ? items : [{ description: quote?.itemDescription ?? 'Sales quotation', quantity: quote?.quantity }];
-        rows.push({
-          id,
-          qrn,
-          type,
-          maker,
-          amount: Number.isFinite(amount) ? amount : Number(quote?.totalPrice ?? 0),
-          submittedDate: formatDate(rawDate),
-          submittedTs: parseDateTimestamp(rawDate),
+        const [firstLine] = lines;
+        addRow(item.createdAt || quote?.quotationDate, quote?.totalPrice, {
           counterparty: String(quote?.clientFacility || quote?.clientName || 'Client not recorded'),
-          detailPrimaryLabel: 'Quotation',
-          detailPrimaryValue: lines
-            .map((line) => `${line.description}, ${formatCount(Number(line.quantity) || 1)} ${Number(line.quantity) > 1 ? 'units' : 'unit'}`)
-            .join('; '),
-          shortageReason: null,
-          detailSecondaryLabel: 'Client contact',
-          detailSecondaryValue: String(quote?.clientName || 'Not recorded'),
-          nextStage,
-          approval: item,
+          subject: lines.length > 1 ? `${firstLine.description}, and ${lines.length - 1} more` : String(firstLine.description),
+          sku: findSku(inventoryList, firstLine.description),
+          facts: [
+            {
+              label: lines.length > 1 ? 'Items' : 'Item',
+              value: lines
+                .map((line) => `${line.description}, ${formatCount(Number(line.quantity) || 1)} ${Number(line.quantity) > 1 ? 'units' : 'unit'}`)
+                .join('; '),
+            },
+            { label: 'Client contact', value: String(quote?.clientName || 'Not recorded') },
+          ],
         });
       }
     }
@@ -286,7 +247,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
       if (a.submittedTs !== b.submittedTs) return a.submittedTs - b.submittedTs;
       return a.qrn.localeCompare(b.qrn);
     });
-  }, [approvalsList, poList, quotationsList, rfpList, viewAsRole]);
+  }, [approvalsList, inventoryList, poList, quotationsList, rfpList, viewAsRole]);
 
   const pendingQrnSet = useMemo(
     () => new Set(enrichedApprovals.map((row) => row.qrn)),
@@ -390,10 +351,12 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   const openInvoiceCount = canAccessView(viewAsRole, 'soa') ? roleScopedData.openReceivables.length : 0;
   const qboCount = canUseOperation(viewAsRole, 'qbo') ? roleScopedData.queuedQboItems.length : 0;
 
-  const canReject = (row: EnrichedApproval) =>
+  const hasSummary = !hasApprovalRole || enrichedApprovals.length > 0;
+
+  const canReject = (row: PendingApproval) =>
     canRejectApprovalStage(viewAsRole, row.nextStage, row.approval);
 
-  const openReject = (row: EnrichedApproval) => {
+  const openReject = (row: PendingApproval) => {
     if (busyApprovalId || isLocked()) return;
     setRejectTarget(row);
     setIsRejectOpen(true);
@@ -403,7 +366,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   const settleDecision = (decidedId: string) =>
     finishDecision([decidedId, ...enrichedApprovals.map((item) => item.id)]);
 
-  const handleApprove = async (row: EnrichedApproval, trigger: HTMLElement) => {
+  const handleApprove = async (row: PendingApproval, trigger: HTMLElement) => {
     if (busyApprovalId || isLocked()) return;
     setBusyApprovalId(row.id);
     try {
@@ -451,48 +414,30 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
     </>
   );
 
-  const stageColumn = (key: 'reviewer' | 'gm' | 'board', header: string): RecordColumn<EnrichedApproval> => ({
-    key,
-    header,
-    cell: (row) => <StageCell cell={describeApprovalStageCell(key, row.approval, viewAsRole)} />,
-    nowrap: true,
-  });
-  const approvalColumns: RecordColumn<EnrichedApproval>[] = [
-    { key: 'number', header: 'Document', cell: (row) => row.qrn },
-    { key: 'party', header: 'Vendor or payee', cell: (row) => row.counterparty },
-    { key: 'amount', header: 'Amount', cell: (row) => <span className="font-semibold">{formatPeso(row.amount)}</span>, alignRight: true },
-    { key: 'prepared', header: 'Prepared', cell: (row) => <ApprovedBy>{row.maker}</ApprovedBy>, nowrap: true, from: 1440 },
-    stageColumn('reviewer', 'Reviewed'),
-    stageColumn('gm', 'General Manager'),
-    stageColumn('board', 'Board'),
-    { key: 'submitted', header: 'Submitted', cell: (row) => row.submittedDate, nowrap: true, from: 1440 },
-  ];
+  const hasShelf = canAccessView(viewAsRole, 'inventory') && inventoryList.length > 0;
+  const shelfProducts = useMemo(() => groupShelfProducts(inventoryList).slice(0, SHELF_PRODUCTS), [inventoryList]);
 
   return (
-    <div className="space-y-6">
-      {/* Page header + right-side quick counts */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+    <div className="space-y-8">
+            <div className="space-y-2">
         <div>
           <h1 tabIndex={-1} className="lh-page-title focus:outline-none">
-            {hasApprovalRole ? 'For your approval' : 'Your work'}
+            {hasApprovalRole ? describeDecisions(enrichedApprovals.length) : 'Your work'}
           </h1>
-          {hasApprovalRole ? (
-            <p className="mt-1 text-sm text-ink-muted">
-              {enrichedApprovals.length > 0
-                ? `${enrichedApprovals.length} ${enrichedApprovals.length === 1 ? 'document' : 'documents'}, ${formatPeso(totalApprovalAmount)} in total`
-                : 'Nothing needs your approval.'}
-            </p>
-          ) : (
-            <p className="mt-1 text-sm text-ink-muted">
-              {otherTasks.length > 0
-                ? `${otherTasks.length} ${otherTasks.length === 1 ? 'task' : 'tasks'} ready for your team`
-                : 'No open tasks assigned to your role right now.'}
-            </p>
-          )}
         </div>
 
-        {(receivableCount > 0 || lowStockCount > 0 || openInvoiceCount > 0 || qboCount > 0) && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink-muted max-md:gap-y-0">
+        {(hasSummary || receivableCount > 0 || lowStockCount > 0 || openInvoiceCount > 0 || qboCount > 0) && (
+          <div className="flex flex-wrap items-center gap-x-7 gap-y-1 text-[15px] text-ink-muted max-md:gap-y-0">
+            {hasApprovalRole && enrichedApprovals.length > 0 && (
+              <p className="max-md:w-full"><strong className="font-bold text-ink">{formatPeso(totalApprovalAmount)}</strong> in total</p>
+            )}
+            {!hasApprovalRole && (
+              <p className="max-md:w-full">
+                {otherTasks.length > 0
+                  ? count(otherTasks.length, `${otherTasks.length === 1 ? 'task' : 'tasks'} ready for your team`)
+                  : 'No open tasks assigned to your role right now.'}
+              </p>
+            )}
             {receivableCount > 0 &&
               renderLink('receiving', {}, countClass, count(receivableCount, `${receivableCount === 1 ? 'delivery' : 'deliveries'} to receive`))}
             {lowStockCount > 0 &&
@@ -513,46 +458,38 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
       </div>
 
       {hasApprovalRole && enrichedApprovals.length > 0 && (
-        <section aria-label="Documents waiting for your approval">
-          <RecordTable
-            key={viewAsRole}
-            caption="Documents waiting for your approval"
-            rows={enrichedApprovals}
-            allRows={enrichedApprovals}
-            rowId={(row) => row.id}
-            columns={approvalColumns}
-            openFirst={() => true}
-            hasFullCards
-            emptyText="Nothing needs your approval."
-            details={(row) => [
-              { label: row.detailPrimaryLabel, value: row.detailPrimaryValue },
-              row.shortageReason
-                ? { label: 'Shortage exception', value: row.shortageReason }
-                : { label: 'Document type', value: row.type },
-              { label: row.detailSecondaryLabel, value: row.detailSecondaryValue },
-            ]}
-            actions={(row) => (
-              <>
-                {canReject(row) && (
-                  <button type="button" disabled={busyApprovalId === row.id} onClick={() => openReject(row)} className="lh-btn-secondary">
-                    Reject
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={busyApprovalId === row.id}
-                  onClick={(event) => void handleApprove(row, event.currentTarget)}
-                  className="lh-btn-primary"
-                >
-                  {busyApprovalId === row.id ? 'Saving…' : getApproveActionLabel(row.type)}
-                </button>
-              </>
-            )}
+        <ApprovalList
+          key={viewAsRole}
+          rows={enrichedApprovals}
+          viewAsRole={viewAsRole}
+          busyId={busyApprovalId}
+          canReject={canReject}
+          onApprove={(row, trigger) => void handleApprove(row, trigger)}
+          onReject={openReject}
+        />
+      )}
+
+      <WorkList
+        title={hasApprovalRole && enrichedApprovals.length > 0 ? 'Your other tasks' : 'Ready for you'}
+        caption="Documents assigned to your role"
+        rows={otherTasks}
+        renderLink={renderRecordLink}
+      />
+
+      {hasShelf && (
+        <section aria-labelledby="shelf-title" className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 id="shelf-title" className="lh-section-title">On the shelf</h2>
+            {renderLink('inventory', {}, 'lh-tap text-sm font-semibold text-brand-blue underline underline-offset-4', 'Open inventory')}
+          </div>
+          <StockShelf
+            label="Products that need attention first"
+            products={shelfProducts}
+            renderLink={(product, className, name) => renderLink('inventory', findFilters('inventory', product.sku), className, name)}
           />
         </section>
       )}
 
-      <WorkList title="Your other tasks" caption="Other documents assigned to your role" rows={otherTasks} renderLink={renderRecordLink} />
       <WorkList title="In progress with others" caption="Unfinished documents currently with other roles" rows={inProgressWithOthers} renderLink={renderRecordLink} hasOwner />
 
       <ConfirmDialog

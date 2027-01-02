@@ -37,7 +37,7 @@ export const QBOSyncQueueModal: React.FC<QBOSyncQueueModalProps> = ({ isOpen, on
         {items.length === 0 ? (
           <p>Nothing is waiting for export.</p>
         ) : (
-          <ul className="divide-y divide-line border border-line">
+          <ul className="divide-y divide-line rounded-md border border-line">
             {items.map((item) => {
               const status = STATUS[item.syncStatus] ?? { label: 'Unknown', tone: 'neutral' as const };
               return (

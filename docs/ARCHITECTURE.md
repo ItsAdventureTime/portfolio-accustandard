@@ -33,8 +33,11 @@ The app is one client-side workspace in `src/app/page.tsx` with seven permission
 - `src/lib/permissions.ts`: shared role model for allowed tabs, operation helpers, approval queues, reviewable POs, and role-scoped counts.
 - `src/lib/demoData.ts`: the single source of the fictional records. The browser uses it offline, and `scripts/generate-demo-seed.mjs` writes both SQL seed files from it.
 - `src/lib/useWorkspace.ts`: loads every list, keeps the connection state, and holds each save action with its live and offline path.
-- `src/components/common/DialogFrame.tsx`: the one dialog (Radix Dialog) with the letterhead rule, scrolling body, and fixed footer, plus `StepForm` for forms with several steps. `ConfirmDialog.tsx` asks before a rejection, removal, or reset.
+- `src/components/common/DialogFrame.tsx`: the one dialog (Radix Dialog) with a scrolling body, and fixed footer, plus `StepForm` for forms with several steps. `ConfirmDialog.tsx` asks before a rejection, removal, or reset.
 - `src/components/common/RecordTable.tsx`: sortable record list with one open row, which becomes cards below 1024px.
+- `src/components/common/ApprovalPath.tsx`: the approval steps of one document as a line with a state in words at every stop.
+- `src/components/common/StockShelf.tsx` and `src/lib/stock.ts`: products over all their lots, with the ones that need attention first.
+- `src/components/illustrations/ProductDrawing.tsx`: inline SVG drawings of the products, by SKU.
 - `src/components/documents/PrintedDocuments.tsx`: the quotation, RFQ, and statement pages. Printing copies the page into a separate print root, so long documents run over several sheets.
 - `src/components/common/NotificationCenter.tsx`: Radix Toast queue with explicit severity.
 - `src/components/modals/DocumentPrintModal.tsx`: A4 preview and print button for those pages.
@@ -124,13 +127,14 @@ Users never post directly to accounting ledgers. Validated transactions enter th
 
 ## Visual system
 
-The interface uses the "Company letterhead" system documented in [`DESIGN.md`](../DESIGN.md). Key points:
+The interface uses the "Supply shelf" system documented in [`DESIGN.md`](../DESIGN.md). Key points:
 
-- Tailwind CSS v4 CSS-first tokens in `src/app/globals.css`: white canvas (`#ffffff`), tinted rail (`#f3f5fb`), selected row (`#e7ebf9`), brand blue (`#2f4199`), brand navy (`#1b2a6b`), brand red (`#e51d24`, logo and lower header rule only), and semantic waiting, done, and problem pairs.
+- Tailwind CSS v4 CSS-first tokens in `src/app/globals.css`: page ground (`#f1f4fc`), white panels (`#ffffff`), selected row (`#e7ebf9`), brand blue (`#2f4199`), brand navy (`#1b2a6b`), brand red (`#e51d24`, logo and the line under it only), and semantic waiting, done, and problem pairs.
 - Local Archivo variable font (`wght`, `wdth`, including `₱`) loaded through `next/font/local` from `src/app/fonts/`, with SIL OFL 1.1 license and provenance record.
-- 3px corners on controls, 0px on table frames, shadows limited to open menus and dialogs, and minimum control targets of 36px with a mouse and 44px on touch devices.
+- Drawn products in the cap colors that laboratories know, always next to the product name or document number.
+- 8px corners on controls, 14px on panels and dialogs, shadows limited to open menus, messages, and dialogs, and minimum control targets of 36px with a mouse and 44px on touch devices.
 - Workflow status always stated in plain words via `src/lib/workflow.ts`, never by color alone.
-- A sticky white letterhead header closed by a blue-and-red double rule, a 216px sticky side menu from 1024px, a mobile drawer and flat bottom navigation below 1024px, and URL-synced `?view=` navigation through `useSearchParams` and native History API.
+- A 240px sticky blue side menu with the logo on white from 1024px, a mobile drawer and bottom navigation below 1024px, and URL-synced `?view=` navigation through `useSearchParams` and native History API.
 - Shared `DialogFrame`, `RecordTable`, and Radix Toast notifications.
 
 ## Deployment runtime boundary

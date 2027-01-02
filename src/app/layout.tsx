@@ -35,7 +35,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${archivo.variable} h-full`}>
-      <body className="min-h-full bg-canvas font-sans text-ink antialiased">
+      <body className="min-h-full bg-ground font-sans text-ink antialiased">
         <a className="skip-link" href="#main-content">
           Skip to main content
         </a>

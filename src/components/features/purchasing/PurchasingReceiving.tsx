@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { ApprovalPath } from '@/components/common/ApprovalPath';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FilterBar, FilterSelect, LinkButton, PageHeader, RecordTable, type RecordColumn } from '@/components/common/RecordTable';
+import { ProductDrawing } from '@/components/illustrations/ProductDrawing';
 import { selectReceivablePurchaseOrders } from '@/lib/navigation';
 import { useDecisionFocus } from '@/lib/useDecisionFocus';
 import { useSearchText, useUrlChoice } from '@/lib/useUrlState';
@@ -281,6 +283,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
 
         <RecordTable
           caption="Approved purchase orders ready to receive"
+          picture={(row) => <ProductDrawing sku={row.sku} />}
           rows={receivableOrders}
           allRows={receivableOrders}
           rowId={(row) => row.id}
@@ -360,6 +363,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
       <RecordTable
         key={viewAsRole}
         caption="Purchase orders"
+        picture={(row) => <ProductDrawing sku={row.sku} />}
         rows={shownOrders}
         allRows={enrichedOrders}
         rowId={(row) => row.id}
@@ -373,7 +377,7 @@ export const PurchasingReceiving: React.FC<PurchasingReceivingProps> = ({
           { label: 'SKU and class', value: skuAndClass(row) },
           ...(row.shortageReason ? [{ label: 'Shortage exception', value: row.shortageReason }] : []),
           { label: 'Vendor invoice', value: row.invoiceDisplay },
-          { label: 'Approval', value: describeApprovalSummary(row.approval) },
+          { label: 'Approval', value: row.approval ? <ApprovalPath approval={row.approval} viewAsRole={viewAsRole} /> : describeApprovalSummary(row.approval) },
         ]}
         actions={renderRowDetailAction}
       />

@@ -80,7 +80,7 @@ export interface Fact {
 /** Labelled facts on a tinted panel: the review step and every read-only summary. */
 export function FactList({ facts }: { facts: readonly Fact[] }) {
   return (
-    <dl className="grid gap-x-6 gap-y-3.5 border border-line bg-canvas-tint p-4 text-sm sm:grid-cols-2">
+    <dl className="grid gap-x-6 gap-y-3.5 rounded-md bg-canvas-tint p-4 text-sm sm:grid-cols-2">
       {facts.map((fact) => (
         <div key={fact.label} className="min-w-0">
           <dt className="text-[13px] text-ink-muted">{fact.label}</dt>

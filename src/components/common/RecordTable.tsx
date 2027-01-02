@@ -3,6 +3,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, ChevronUp, Search } from 'lucide-react';
 import type { Fact } from '@/components/common/Field';
+import { EmptyShelf } from '@/components/illustrations/ProductDrawing';
 import { toneClass, type WorkflowTone } from '@/lib/workflow';
 
 export interface RecordColumn<T> {
@@ -30,14 +31,14 @@ interface RecordTableProps<T> {
   rowId: (row: T) => string;
   /** The first column names the record and opens its details. */
   columns: readonly RecordColumn<T>[];
+  /** Stands before the record name. Decoration only. */
+  picture?: (row: T) => React.ReactNode;
   status?: (row: T) => { label: string; tone: WorkflowTone };
   details?: (row: T) => readonly Fact[];
   actions?: (row: T) => React.ReactNode;
   initialSort?: { key: string; direction: 'asc' | 'desc' };
   /** The record that is open at the start: the first one that waits for this person. A single result always opens. */
   openFirst?: (row: T) => boolean;
-  /** Phone cards show every detail at once, for records that need a decision. */
-  hasFullCards?: boolean;
   emptyText: string;
   onClearFilters?: () => void;
 }
@@ -71,7 +72,8 @@ function useChangedRows<T>(allRows: readonly T[], rowId: (row: T) => string) {
 interface RecordCardProps {
   id: string;
   name: React.ReactNode;
-  status?: string;
+  picture?: React.ReactNode;
+  status?: { label: string; tone: WorkflowTone };
   facts: readonly Fact[];
   moreFacts: readonly Fact[];
   startOpen: boolean;
@@ -91,16 +93,17 @@ const CardFacts = ({ facts }: { facts: readonly Fact[] }) => (
 );
 
 /** One record below 1024px. The facts that help to pick a record come first, the rest opens on a tap. */
-function RecordCard({ id, name, status, facts, moreFacts, startOpen, actions, isChanged }: RecordCardProps) {
+function RecordCard({ id, name, picture, status, facts, moreFacts, startOpen, actions, isChanged }: RecordCardProps) {
   const [choice, setChoice] = useState<boolean | null>(null);
   const isOpen = choice ?? startOpen;
   return (
-    <article className="lh-card border border-brand-navy bg-canvas" data-changed={isChanged}>
-      <div className="flex items-center justify-between gap-3 bg-brand-navy px-3.5 py-2.5 text-[15px] font-semibold text-white">
-        <h2 data-record-focus={id} tabIndex={-1}>{name}</h2>
-        {status && <span className="text-right">{status}</span>}
+    <article className="lh-card lh-panel overflow-clip" data-changed={isChanged}>
+      <div className="flex items-center gap-3 px-4 pt-3.5 text-[15px]">
+        {picture && <span className="lh-picture">{picture}</span>}
+        <h2 data-record-focus={id} tabIndex={-1} className="min-w-0 text-base font-bold text-brand-navy">{name}</h2>
+        {status && <span className={`ml-auto text-right font-semibold ${toneClass(status.tone)}`}>{status.label}</span>}
       </div>
-      <div className="p-3.5">
+      <div className="px-4 pb-4 pt-3">
         <CardFacts facts={facts} />
         {moreFacts.length > 0 && isOpen && (
           <div id={`card-${id}`} className="lh-card-more" data-moved={choice !== null}>
@@ -114,7 +117,7 @@ function RecordCard({ id, name, status, facts, moreFacts, startOpen, actions, is
           aria-expanded={isOpen}
           aria-controls={isOpen ? `card-${id}` : undefined}
           onClick={() => setChoice(!isOpen)}
-          className="flex w-full items-center gap-1.5 border-t border-line bg-canvas px-3.5 text-left text-sm font-semibold text-brand-blue"
+          className="flex w-full items-center gap-1.5 border-t border-line bg-canvas px-4 text-left text-sm font-semibold text-brand-blue"
         >
           <ChevronRight className="lh-disclosure h-4 w-4 shrink-0" data-open={isOpen} aria-hidden="true" />
           {isOpen ? 'Fewer details' : 'More details'}
@@ -126,18 +129,33 @@ function RecordCard({ id, name, status, facts, moreFacts, startOpen, actions, is
   );
 }
 
+/** Says why a list is empty, and how to fill it again. */
+export function EmptyList({ text, onClearFilters }: { text: string; onClearFilters?: () => void }) {
+  return (
+    <div className="lh-panel flex flex-col items-center gap-4 px-5 py-10 text-center text-sm text-ink">
+      <EmptyShelf />
+      <p>{text}</p>
+      {onClearFilters && (
+        <button type="button" className="lh-btn-secondary" onClick={onClearFilters}>
+          Clear filters
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function RecordTable<T>({
   caption,
   rows,
   allRows,
   rowId,
   columns,
+  picture,
   status,
   details,
   actions,
   initialSort,
   openFirst,
-  hasFullCards = false,
   emptyText,
   onClearFilters,
 }: RecordTableProps<T>) {
@@ -163,16 +181,7 @@ export function RecordTable<T>({
   }, [columns, rows, sort]);
 
   if (rows.length === 0) {
-    return (
-      <div className="flex flex-col items-start gap-3 border border-line bg-canvas-tint px-5 py-6 text-sm text-ink">
-        <p>{emptyText}</p>
-        {onClearFilters && (
-          <button type="button" className="lh-btn-secondary" onClick={onClearFilters}>
-            Clear filters
-          </button>
-        )}
-      </div>
-    );
+    return <EmptyList text={emptyText} onClearFilters={onClearFilters} />;
   }
 
   const canOpen = Boolean(details);
@@ -213,7 +222,7 @@ export function RecordTable<T>({
         <button
           type="button"
           onClick={() => toggleSort(column.key)}
-          className={`inline-flex min-h-[32px] items-center gap-1 bg-transparent p-0 font-semibold text-white underline-offset-4 hover:underline ${column.alignRight ? 'ml-auto' : ''}`}
+          className={`inline-flex min-h-[32px] items-center gap-1 bg-transparent p-0 font-semibold underline-offset-4 hover:underline ${column.alignRight ? 'ml-auto' : ''}`}
         >
           {column.header}
           {isActive && <Chevron className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -239,27 +248,35 @@ export function RecordTable<T>({
               const isOpen = canOpen && id === openId;
               const rowStatus = status?.(row);
               const open = () => openRow(id);
+              const name = canOpen ? (
+                <button
+                  type="button"
+                  data-record-focus={id}
+                  aria-expanded={isOpen}
+                  aria-controls={isOpen ? `details-${id}` : undefined}
+                  onClick={() => {
+                    setChoice(isOpen ? null : id);
+                    setHasMoved(true);
+                  }}
+                  className="inline-flex min-h-[32px] items-center gap-1.5 bg-transparent p-0 font-semibold text-brand-blue underline-offset-4 hover:underline"
+                >
+                  <ChevronRight className="lh-disclosure h-4 w-4 shrink-0" data-open={isOpen} aria-hidden="true" />
+                  {nameColumn.cell(row, open)}
+                </button>
+              ) : (
+                nameColumn.cell(row, open)
+              );
               return (
                 <React.Fragment key={id}>
                   <tr className={isOpen ? 'lh-row-selected' : undefined} data-changed={changed.has(id)}>
                     <td className={`whitespace-nowrap ${canOpen ? 'font-semibold' : ''}`}>
-                      {canOpen ? (
-                        <button
-                          type="button"
-                          data-record-focus={id}
-                          aria-expanded={isOpen}
-                          aria-controls={isOpen ? `details-${id}` : undefined}
-                          onClick={() => {
-                            setChoice(isOpen ? null : id);
-                            setHasMoved(true);
-                          }}
-                          className="inline-flex min-h-[32px] items-center gap-1.5 bg-transparent p-0 font-semibold text-brand-blue underline-offset-4 hover:underline"
-                        >
-                          <ChevronRight className="lh-disclosure h-4 w-4 shrink-0" data-open={isOpen} aria-hidden="true" />
-                          {nameColumn.cell(row, open)}
-                        </button>
+                      {picture ? (
+                        <span className="flex items-center gap-3">
+                          <span className="lh-picture">{picture(row)}</span>
+                          {name}
+                        </span>
                       ) : (
-                        nameColumn.cell(row, open)
+                        name
                       )}
                     </td>
                     {otherColumns.map((column) => (
@@ -325,9 +342,10 @@ export function RecordTable<T>({
               key={id}
               id={id}
               name={nameColumn.cell(row, () => openRow(id))}
-              status={status?.(row).label}
-              facts={hasFullCards ? [...facts, ...moreFacts] : facts}
-              moreFacts={hasFullCards ? [] : moreFacts}
+              picture={picture?.(row)}
+              status={status?.(row)}
+              facts={facts}
+              moreFacts={moreFacts}
               startOpen={sortedRows.length === 1}
               actions={actions?.(row)}
               isChanged={changed.has(id)}
@@ -347,12 +365,12 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, summary, children }: PageHeaderProps) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="flex flex-col gap-4 pb-1 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         <h1 tabIndex={-1} className="lh-page-title focus:outline-none">
           {title}
         </h1>
-        <p className="mt-1 max-w-[70ch] text-sm text-ink-muted">{summary}</p>
+        <p className="mt-1.5 max-w-[70ch] text-[15px] text-ink-muted">{summary}</p>
       </div>
       {children && <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>}
     </div>

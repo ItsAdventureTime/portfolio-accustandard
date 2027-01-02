@@ -202,11 +202,19 @@ export const selectIncomingPOs = <T extends PurchaseOrderRecord>(purchaseOrders:
   purchaseOrders.filter((purchaseOrder) =>
     purchaseOrder.status !== 'REJECTED' && asNumber(purchaseOrder.rrQtyReceived) < asNumber(purchaseOrder.poQty));
 
+/** What a lot can still supply: nothing after its expiry date, and never the reserved part. */
+export const selectSellableQuantity = (lot: InventoryRecord): number => {
+  const expiryDay = String(lot.expiryDate ?? '').slice(0, 10);
+  // The local day as YYYY-MM-DD.
+  const today = new Date().toLocaleDateString('en-CA');
+  return /^\d{4}-\d{2}-\d{2}$/.test(expiryDay) && expiryDay > '1900' && expiryDay < today ? 0 : asNumber(lot.available ?? lot.onHand);
+};
+
 /** One record per product whose stock across all lots is at or below its reorder level. */
 export const selectCriticalStock = <T extends InventoryRecord>(inventory: readonly T[]): T[] => {
   const available = new Map<unknown, number>();
   for (const lot of inventory) {
-    available.set(lot.sku, (available.get(lot.sku) ?? 0) + asNumber(lot.available ?? lot.onHand));
+    available.set(lot.sku, (available.get(lot.sku) ?? 0) + selectSellableQuantity(lot));
   }
   const seen = new Set<unknown>();
   return inventory.filter((lot) => {

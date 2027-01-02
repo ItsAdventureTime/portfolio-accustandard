@@ -170,26 +170,27 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       role="banner"
-      className="letterhead-header no-print w-full pt-[env(safe-area-inset-top,0px)]"
+      className="lh-topbar no-print w-full pt-[env(safe-area-inset-top,0px)]"
     >
-      <div className="flex min-h-[68px] w-full min-w-0 items-center gap-2 px-4 pb-3 pt-2.5 sm:gap-3 lg:min-h-[86px] lg:gap-4 lg:px-7 lg:pb-2.5 lg:pt-0">
-        <div className="flex shrink-0 items-center gap-2">
+      <div className="flex min-h-[64px] w-full min-w-0 items-center gap-2 px-4 sm:gap-3 lg:min-h-[76px] lg:gap-4 lg:px-8">
+        {/* From 1024px the logo stands on top of the side menu. */}
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
           {/* Phones open the same menu from More in the bottom bar. */}
           <button
             type="button"
             onClick={onOpenMobileDrawer}
-            className="hidden min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[3px] border border-transparent text-ink hover:bg-canvas-tint sm:inline-flex lg:hidden"
+            className="hidden min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-transparent text-ink hover:bg-canvas-tint sm:inline-flex"
             aria-label="Open navigation menu"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <AccustandardLogo size="md" className="[&>svg]:w-[150px] sm:[&>svg]:w-[172px] lg:[&>svg]:w-[256px]" />
+          <AccustandardLogo size="md" className="[&>svg]:w-[150px] sm:[&>svg]:w-[172px]" />
         </div>
 
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="ml-5 hidden h-[38px] w-[360px] max-w-[34vw] items-center gap-2 rounded-[3px] border border-line-control bg-canvas px-3 text-left text-sm text-ink-muted hover:border-brand-navy hover:text-ink lg:flex"
+          className="hidden h-11 w-[380px] max-w-[36vw] items-center gap-2 rounded-md border border-line-control bg-canvas px-3 text-left text-sm text-ink-muted hover:border-brand-navy hover:text-ink lg:flex"
           aria-label="Search documents, products, clients"
         >
           <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
@@ -200,7 +201,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[3px] border border-transparent text-ink-muted hover:bg-canvas-tint hover:text-ink lg:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md border border-transparent text-ink-muted hover:bg-canvas-tint hover:text-ink lg:hidden"
             aria-label="Search documents, products, clients"
           >
             <Search className="h-5 w-5" aria-hidden="true" />
@@ -247,7 +248,7 @@ export const Header: React.FC<HeaderProps> = ({
                       closeToolsMenu();
                     }}
                     onKeyDown={(event) => handleMenuItemKeyDown(event, index)}
-                    className="flex min-h-[36px] w-full items-center gap-2.5 rounded-[3px] px-3 py-1.5 text-left text-sm font-medium text-ink hover:bg-canvas-tint"
+                    className="flex min-h-[36px] w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-sm font-medium text-ink hover:bg-canvas-tint"
                   >
                     <Icon className="h-4 w-4 text-brand-blue" aria-hidden="true" />
                     <span>{label}</span>
@@ -268,7 +269,7 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-label="Demo role"
                 value={viewAsRole}
                 onChange={(event) => onChangeRole(normalizeRole(event.target.value))}
-                className="min-h-[36px] min-w-0 max-w-[155px] max-md:min-h-[44px] cursor-pointer appearance-none truncate rounded-[3px] bg-transparent py-0.5 pl-0 pr-5 sm:pl-1.5 sm:pr-6 text-right text-sm font-semibold text-ink hover:bg-canvas-tint sm:max-w-[190px] sm:text-[15px]"
+                className="min-h-[36px] min-w-0 max-w-[155px] max-md:min-h-[44px] cursor-pointer appearance-none truncate rounded-md bg-transparent py-0.5 pl-0 pr-5 sm:pl-1.5 sm:pr-6 text-right text-sm font-semibold text-ink hover:text-brand-blue sm:max-w-[190px] sm:text-[15px]"
               >
                 {ROLE_OPTIONS.map(({ value, label }) => (
                   <option key={value} value={value} className="bg-canvas text-ink">
@@ -278,7 +279,7 @@ export const Header: React.FC<HeaderProps> = ({
               </select>
               <ChevronDown
                 aria-hidden="true"
-                className="pointer-events-none absolute right-0 h-4 sm:right-1 w-4 text-ink-muted"
+                className="pointer-events-none absolute right-0 h-4 w-4 text-ink-muted"
               />
             </div>
             <p className="truncate text-[13px] leading-4 text-ink-muted first-letter:uppercase">

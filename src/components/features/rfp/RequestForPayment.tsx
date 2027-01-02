@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { ApprovalPath } from '@/components/common/ApprovalPath';
 import { DialogFrame, StepForm } from '@/components/common/DialogFrame';
 import { FactList, Field } from '@/components/common/Field';
 import { FilterBar, FilterSelect, PageHeader, RecordTable, type RecordColumn } from '@/components/common/RecordTable';
-import type { ApprovalRecord } from '@/lib/permissions';
+import type { ApprovalRecord, Role } from '@/lib/permissions';
 import { useSearchText, useUrlChoice } from '@/lib/useUrlState';
 import {
   describeApprovalSummary,
@@ -19,6 +20,7 @@ const RELEASE_STATUSES = new Set(['APPROVED', 'APPROVED_BOARD', 'PENDING_BANK_RE
 interface RequestForPaymentProps {
   rfpList: any[];
   approvalsList: readonly ApprovalRecord[];
+  viewAsRole: Role;
   onOpenAddRFP: () => void;
   onReleaseRFP: (id: string, bank: string, refNo: string) => Promise<boolean>;
 }
@@ -51,7 +53,7 @@ function ReleaseForm({ rfp, onClose, onRelease }: { rfp: any; onClose: () => voi
   );
 }
 
-export const RequestForPayment: React.FC<RequestForPaymentProps> = ({ rfpList, approvalsList, onOpenAddRFP, onReleaseRFP }) => {
+export const RequestForPayment: React.FC<RequestForPaymentProps> = ({ rfpList, approvalsList, viewAsRole, onOpenAddRFP, onReleaseRFP }) => {
   const [searchText, setSearchText] = useSearchText();
   const [statusParam, setStatusFilter] = useUrlChoice<string>('status', 'all');
   const [releasing, setReleasing] = useState<any | null>(null);
@@ -127,7 +129,7 @@ export const RequestForPayment: React.FC<RequestForPaymentProps> = ({ rfpList, a
         details={(rfp) => [
           { label: 'Expense account', value: accountName(rfp.glAccount) },
           { label: 'Requested by', value: rfp.requestedBy || 'Not recorded' },
-          { label: 'Approval', value: describeApprovalSummary(rfp.approval) },
+          { label: 'Approval', value: rfp.approval ? <ApprovalPath approval={rfp.approval} viewAsRole={viewAsRole} /> : describeApprovalSummary(rfp.approval) },
           ...(rfp.releasedAt
             ? [
                 { label: 'Paid on', value: formatDate(rfp.releasedAt) },

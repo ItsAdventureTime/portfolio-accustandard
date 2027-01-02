@@ -38,7 +38,7 @@ function ImportCheckForm({ onClose, knownSkus }: Omit<StartupImportModalProps, '
                 : `${fileName}: all ${check.rowCount} ${check.rowCount === 1 ? 'row is' : 'rows are'} correct.`}
             </p>
             {check.problems.length > 0 && (
-              <ul className="max-h-64 divide-y divide-line overflow-y-auto border border-line">
+              <ul className="max-h-64 divide-y divide-line overflow-y-auto rounded-md border border-line">
                 {check.problems.slice(0, MAX_SHOWN).map((problem) => (
                   <li key={`${problem.row}-${problem.text}`} className="px-4 py-2.5">{problem.row > 0 ? `Row ${problem.row}: ${problem.text}` : problem.text}</li>
                 ))}

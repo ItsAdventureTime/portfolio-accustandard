@@ -150,7 +150,7 @@ export function StepForm({ steps, validate, onSubmit, onClose, submitLabel, subm
           </ol>
         )}
         {error && (
-          <p role="alert" className="border border-problem bg-problem-tint px-4 py-3 font-semibold text-problem">
+          <p role="alert" className="rounded-md bg-problem-tint px-4 py-3 font-semibold text-problem">
             {error}
           </p>
         )}

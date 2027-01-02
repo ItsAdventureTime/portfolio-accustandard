@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import {
+  EmptyList,
   FilterBar,
   FilterSelect,
   LinkButton,
@@ -10,11 +11,12 @@ import {
   ViewSwitch,
   type RecordColumn,
 } from '@/components/common/RecordTable';
+import { StockShelf } from '@/components/common/StockShelf';
+import { ProductDrawing } from '@/components/illustrations/ProductDrawing';
 import { canAddStock, canUseOperation, getAllowedTabs, selectCriticalStock, type Role } from '@/lib/permissions';
+import { describeExpiry, groupShelfProducts, NEAR_EXPIRY_DAYS, type StockNote } from '@/lib/stock';
 import { useSearchText, useUrlChoice } from '@/lib/useUrlState';
-import { daysUntil, formatCount, formatDate, formatPeso, parseDateTimestamp, type WorkflowTone } from '@/lib/workflow';
-
-const NEAR_EXPIRY_DAYS = 90;
+import { formatCount, formatDate, formatPeso, parseDateTimestamp, type WorkflowTone } from '@/lib/workflow';
 
 export interface ReorderRequest {
   sku: string;
@@ -33,13 +35,19 @@ interface InventoryControlProps {
   onOpenScanner: () => void;
 }
 
-type View = 'stock' | 'reorder';
+type View = 'stock' | 'shelf' | 'reorder';
 type StockFilter = 'all' | 'low' | 'expiring';
 
 const REORDER_STATUS: Record<string, { label: string; tone: WorkflowTone }> = {
   REORDER_RECOMMENDED: { label: 'Order now', tone: 'problem' },
   FORECAST_REVIEW: { label: 'Check forecast', tone: 'waiting' },
   PO_LINKED_READY: { label: 'Ready to order', tone: 'waiting' },
+};
+
+const SEARCH_LABEL: Record<View, string> = {
+  stock: 'Search SKU, barcode, product, or lot',
+  shelf: 'Search SKU or product',
+  reorder: 'Search SKU, product, or vendor',
 };
 
 const shortClass = (value: unknown) => String(value ?? '').replace(/\s*\(.*\)$/, '') || 'Not recorded';
@@ -54,25 +62,17 @@ export const InventoryControl: React.FC<InventoryControlProps> = ({
   onOpenScanner,
 }) => {
   const [searchQuery, setSearchQuery] = useSearchText();
-  const [view, setView] = useUrlChoice<View>('tab', 'stock', ['stock', 'reorder']);
+  const [view, setView] = useUrlChoice<View>('tab', 'stock', ['stock', 'shelf', 'reorder']);
   const [locationParam, setLocation] = useUrlChoice<string>('location', 'all');
   const [stockFilter, setStockFilter] = useUrlChoice<StockFilter>('stock', 'all', ['all', 'low', 'expiring']);
 
   const lots = useMemo(() => {
     const lowSkus = new Set(selectCriticalStock(inventoryList).map((item) => item.sku));
     return inventoryList.map((lot) => {
-      const days = daysUntil(lot.expiryDate);
+      const expiry = describeExpiry(lot.expiryDate);
       const isLow = lowSkus.has(lot.sku);
-      const isExpiring = days !== null && days <= NEAR_EXPIRY_DAYS;
-      const status: { label: string; tone: WorkflowTone } =
-        days !== null && days < 0
-          ? { label: 'Expired', tone: 'problem' }
-          : isExpiring
-            ? { label: days === 0 ? 'Expires today' : `Expires in ${days} ${days === 1 ? 'day' : 'days'}`, tone: days <= 30 ? 'problem' : 'waiting' }
-            : isLow
-              ? { label: 'Low stock', tone: 'problem' }
-              : { label: 'In stock', tone: 'done' };
-      return { ...lot, isLow, isExpiring, status };
+      const status: StockNote = expiry ?? (isLow ? { label: 'Low stock', tone: 'problem' } : { label: 'In stock', tone: 'done' });
+      return { ...lot, isLow, isExpiring: expiry !== null, status };
     });
   }, [inventoryList]);
 
@@ -87,10 +87,14 @@ export const InventoryControl: React.FC<InventoryControlProps> = ({
       (stockFilter === 'all' || (stockFilter === 'low' ? lot.isLow : lot.isExpiring)) &&
       matches([lot.sku, lot.barcode, lot.description, lot.lotNumber, lot.serialNumber]),
   );
+  const shelfProducts = useMemo(() => groupShelfProducts(inventoryList), [inventoryList]);
+  const shownProducts = shelfProducts.filter(
+    (product) => (stockFilter === 'all' || (stockFilter === 'low' ? product.isLow : product.isExpiring)) && matches([product.sku, product.description]),
+  );
   const shownPlan = replenishmentPlannerList.filter((item) => matches([item.sku, item.description, item.supplier]));
 
-  const productCount = new Set(inventoryList.map((lot) => lot.sku)).size;
-  const lowCount = new Set(lots.filter((lot) => lot.isLow).map((lot) => lot.sku)).size;
+  const productCount = shelfProducts.length;
+  const lowCount = shelfProducts.filter((product) => product.isLow).length;
   const expiringCount = lots.filter((lot) => lot.isExpiring).length;
   const canOrder = getAllowedTabs(viewAsRole).includes('purchasing');
 
@@ -98,6 +102,12 @@ export const InventoryControl: React.FC<InventoryControlProps> = ({
     setSearchQuery('');
     setLocation('all');
     setStockFilter('all');
+  };
+
+  const openLots = (sku: string) => {
+    clearFilters();
+    setSearchQuery(sku);
+    setView('stock');
   };
 
   const stockColumns: RecordColumn<any>[] = [
@@ -122,7 +132,7 @@ export const InventoryControl: React.FC<InventoryControlProps> = ({
     { key: 'description', header: 'Product', cell: (item) => item.description, sortValue: (item) => item.description },
     { key: 'supplier', header: 'Vendor', cell: (item) => item.supplier, sortValue: (item) => item.supplier, from: 1440 },
     { key: 'available', header: 'Available', cell: (item) => formatCount(item.availableStock), sortValue: (item) => Number(item.availableStock), alignRight: true },
-    { key: 'demand', header: 'Open demand', cell: (item) => formatCount(item.openCustomerDemand), sortValue: (item) => Number(item.openCustomerDemand), alignRight: true },
+    { key: 'demand', header: 'Open demand', cell: (item) => formatCount(item.openCustomerDemand), sortValue: (item) => Number(item.openCustomerDemand), alignRight: true, from: 1280, inCard: true },
     { key: 'level', header: 'Reorder level', cell: (item) => formatCount(item.criticalLevel), sortValue: (item) => Number(item.criticalLevel), alignRight: true, from: 1440 },
     { key: 'propose', header: 'Suggested order', cell: (item) => <span className="font-semibold">{formatCount(item.proposedOrderQty)}</span>, sortValue: (item) => Number(item.proposedOrderQty), alignRight: true },
   ];
@@ -150,40 +160,59 @@ export const InventoryControl: React.FC<InventoryControlProps> = ({
         onSelect={setView}
         tabs={[
           ['stock', `Stock lots (${inventoryList.length})`],
+          ['shelf', `Shelf (${productCount})`],
           ['reorder', `Reorder plan (${replenishmentPlannerList.length})`],
         ]}
       />
 
       <FilterBar
-        searchLabel={view === 'stock' ? 'Search SKU, barcode, product, or lot' : 'Search SKU, product, or vendor'}
+        searchLabel={SEARCH_LABEL[view]}
         searchText={searchQuery}
         onSearchChange={setSearchQuery}
-        shown={view === 'stock' ? shownLots.length : shownPlan.length}
-        total={view === 'stock' ? inventoryList.length : replenishmentPlannerList.length}
-        onClear={query || (view === 'stock' && (location !== 'all' || stockFilter !== 'all')) ? clearFilters : undefined}
+        shown={{ stock: shownLots, shelf: shownProducts, reorder: shownPlan }[view].length}
+        total={{ stock: inventoryList, shelf: shelfProducts, reorder: replenishmentPlannerList }[view].length}
+        onClear={query || (view === 'stock' && location !== 'all') || (view !== 'reorder' && stockFilter !== 'all') ? clearFilters : undefined}
       >
         {view === 'stock' && (
-          <>
-            <FilterSelect
-              label="Location"
-              value={location}
-              onChange={setLocation}
-              options={[['all', 'All locations'], ...locations.map((name) => [name, name] as const)]}
-            />
-            <FilterSelect
-              label="Stock status"
-              value={stockFilter}
-              onChange={(value) => setStockFilter(value as StockFilter)}
-              options={[['all', 'All stock'], ['low', 'Low stock'], ['expiring', 'Expires soon']]}
-            />
-          </>
+          <FilterSelect
+            label="Location"
+            value={location}
+            onChange={setLocation}
+            options={[['all', 'All locations'], ...locations.map((name) => [name, name] as const)]}
+          />
+        )}
+        {view !== 'reorder' && (
+          <FilterSelect
+            label="Stock status"
+            value={stockFilter}
+            onChange={(value) => setStockFilter(value as StockFilter)}
+            options={[['all', 'All stock'], ['low', 'Low stock'], ['expiring', 'Expires soon']]}
+          />
         )}
       </FilterBar>
 
-      {view === 'stock' ? (
+      {view === 'shelf' && shownProducts.length > 0 && (
+        <div className="pt-3">
+          <StockShelf
+            label="Products on the shelf"
+            products={shownProducts}
+            renderLink={(product, className, name) => (
+              <button type="button" className={`${className} min-h-0 bg-transparent p-0 text-left`} onClick={() => openLots(product.sku)}>
+                {name}
+              </button>
+            )}
+          />
+        </div>
+      )}
+      {view === 'shelf' && shownProducts.length === 0 && (
+        <EmptyList text={productCount === 0 ? 'No stock is recorded yet.' : 'No products match these filters.'} onClearFilters={productCount === 0 ? undefined : clearFilters} />
+      )}
+
+      {view === 'stock' && (
         <RecordTable
           key="stock"
           caption="Stock lots by expiry date"
+          picture={(lot) => <ProductDrawing sku={lot.sku} />}
           rows={shownLots}
           allRows={lots}
           rowId={(lot) => String(lot.id)}
@@ -200,10 +229,13 @@ export const InventoryControl: React.FC<InventoryControlProps> = ({
             ...(lot.serialNumber ? [{ label: 'Serial number', value: lot.serialNumber }] : []),
           ]}
         />
-      ) : (
+      )}
+
+      {view === 'reorder' && (
         <RecordTable
           key="reorder"
           caption="Products to reorder"
+          picture={(item) => <ProductDrawing sku={item.sku} />}
           rows={shownPlan}
           allRows={replenishmentPlannerList}
           rowId={(item) => String(item.id)}
@@ -239,13 +271,13 @@ export const InventoryControl: React.FC<InventoryControlProps> = ({
       )}
 
       <p className="text-sm text-ink-muted">
-        {view === 'stock' ? (
+        {view === 'shelf' && 'The count leaves out reserved and expired stock. Choose a product to see its lots.'}
+        {view === 'reorder' && 'Suggested orders compare available stock with open customer demand and the reorder level.'}
+        {view === 'stock' && (
           <>
             Ship the lot that expires first. Near-expiry means within {NEAR_EXPIRY_DAYS} days.{' '}
             {lowCount > 0 && <LinkButton onClick={() => setView('reorder')}>See what to reorder</LinkButton>}
           </>
-        ) : (
-          'Suggested orders compare available stock with open customer demand and the reorder level.'
         )}
       </p>
     </div>

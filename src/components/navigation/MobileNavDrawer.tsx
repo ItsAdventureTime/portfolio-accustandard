@@ -127,7 +127,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
             Choose a workspace screen, switch demo role, or open a tool.
           </Dialog.Description>
           <div className="modal-panel">
-            <div className="flex items-center justify-between border-b border-line bg-canvas px-4 py-3">
+            <div className="flex items-center justify-between lh-logo-block px-4 py-2.5">
               <AccustandardLogo size="sm" />
               <Dialog.Close asChild>
                 <button
@@ -141,7 +141,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
               </Dialog.Close>
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-b border-line bg-canvas-tint px-4 py-3 text-sm">
+            <div className="flex items-center justify-between gap-3 bg-canvas px-4 py-3 text-sm">
               <label htmlFor="drawer-role-select" className="font-medium text-ink">
                 Demo role
               </label>
@@ -149,7 +149,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                 id="drawer-role-select"
                 value={viewAsRole}
                 onChange={(event) => onChangeRole(normalizeRole(event.target.value))}
-                className="rounded-[3px] border border-line-control bg-canvas px-2.5 py-1 text-sm font-medium text-ink"
+                className="rounded-md border border-line-control bg-canvas px-2.5 py-1 text-sm font-medium text-ink"
               >
                 {ROLE_OPTIONS.map(({ value, label }) => (
                   <option key={value} value={value}>{label}</option>
@@ -157,7 +157,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
               </select>
             </div>
 
-            <div className="border-b border-line bg-canvas px-4 py-3 space-y-2.5">
+            <div className="space-y-2.5 bg-canvas px-4 pb-4">
               <button
                 type="button"
                 onClick={() => {
@@ -171,7 +171,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
               </button>
 
               {operationItems.length > 0 && (
-                <details className="rounded-[3px] border border-line-control bg-canvas">
+                <details className="rounded-md border border-line-control bg-canvas">
                   <summary className="flex min-h-[44px] items-center justify-between px-3 py-1.5 text-sm font-semibold text-ink">
                     <span className="flex items-center gap-2">
                       <Wrench className="h-4 w-4 text-brand-blue" aria-hidden="true" />
@@ -188,7 +188,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                           onClose();
                           onSelect();
                         }}
-                        className="flex min-h-[44px] w-full items-center gap-2 rounded-[3px] px-2.5 py-1.5 text-left text-sm font-medium text-ink hover:bg-canvas-tint"
+                        className="flex min-h-[44px] w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm font-medium text-ink hover:bg-canvas-tint"
                       >
                         <Icon className="h-4 w-4 text-brand-blue" aria-hidden="true" />
                         <span>{label}</span>
@@ -204,11 +204,11 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
               )}
             </div>
 
-            <nav aria-label="Drawer navigation" className="flex-1 overflow-y-auto bg-canvas-tint px-3 py-4">
+            <nav aria-label="Drawer navigation" className="lh-rail shrink-0 grow px-3 py-4">
               {groups.map((group) => (
                 <div key={group.group ?? 'top'} className="mb-3 last:mb-0">
                   {group.group && (
-                    <p className="px-3 py-1 text-xs leading-4 text-ink-muted">{group.group}</p>
+                    <p className="lh-nav-group">{group.group}</p>
                   )}
                   <ul className="space-y-0.5">
                     {group.items.map((item) => {
@@ -219,24 +219,13 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
                             href={getViewHref(item.view, pathname)}
                             onClick={(event) => handleLinkClick(event, item.view)}
                             aria-current={isActive ? 'page' : undefined}
-                            className={`lh-nav-link flex min-h-[44px] items-center gap-2.5 rounded-[3px] px-3 text-sm leading-5 ${
-                              isActive
-                                ? 'bg-brand-navy font-semibold text-white'
-                                : 'font-medium text-[#2a3152] hover:bg-selected/70'
-                            }`}
+                            className="lh-nav-link"
                           >
                             <span>{item.label}</span>
                             {item.count !== null && (
                               <>
                                 {item.spokenCount && <span className="sr-only">, {item.spokenCount}</span>}
-                                <span
-                                  aria-hidden="true"
-                                  className={`ml-auto font-semibold tabular-nums ${
-                                    isActive ? 'text-white' : 'text-ink-muted'
-                                  }`}
-                                >
-                                  {item.count}
-                                </span>
+                                <span aria-hidden="true" className="ml-auto font-semibold tabular-nums">{item.count}</span>
                               </>
                             )}
                           </a>

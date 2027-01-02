@@ -100,7 +100,7 @@ function QuotationForm({ onClose, rfq, inventoryList, quotationsList, onSubmitQu
           return (
             <>
               {lines.map((line, index) => (
-                <fieldset key={line.key} className="grid gap-4 border border-line p-4 sm:grid-cols-[1fr_1fr]">
+                <fieldset key={line.key} className="grid gap-4 rounded-md border border-line p-4 sm:grid-cols-[1fr_1fr]">
                   <legend className="px-1 text-sm font-semibold text-brand-navy">{`Item ${index + 1}`}</legend>
                   <Field label="Product" className="sm:col-span-2">
                     <select

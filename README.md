@@ -4,9 +4,9 @@ AccuStandard is a portfolio demo of an ERP for a medical and diagnostic supply c
 
 **[Open the live demo](https://accustandard.delegateops.business)** · [Architecture](docs/ARCHITECTURE.md) · [Design system](DESIGN.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md)
 
-The live demo is deployed by hand, so it can be older than the code on `main`.
+The website deploys from `main`. The API behind it is updated by hand, so it can be older than the code.
 
-![Dashboard of the General Manager with three documents waiting for a decision and a table of orders in progress with others](docs/images/dashboard.png)
+![Dashboard of the General Manager with three documents waiting for a decision, the approval steps of each one, and a shelf of drawn products with their stock](docs/images/dashboard.png)
 
 > [!IMPORTANT]
 > This is a demo, not a production system. It has no login, and the role menu only simulates permissions. All people, clients, suppliers, document numbers, and amounts are fictional. Do not enter real data. [`SECURITY.md`](SECURITY.md) explains the limits.
@@ -17,7 +17,7 @@ The live demo is deployed by hand, so it can be older than the code on `main`.
 | :--- | :--- |
 | Dashboard | See which documents wait for their decision, open the details, and approve or reject |
 | RFQs and quotations | Prepare a quotation, calculate ROI, submit it for approval, and record the client's acceptance |
-| Inventory | Check stock, lots, and expiry dates, add stock, and scan barcodes |
+| Inventory | See every product on a shelf, check lots and expiry dates, add stock, and scan barcodes |
 | Purchase orders and receiving | Create orders, record deliveries, and match vendor invoices |
 | Statements | Track open invoices, apply checks, and print a statement of account |
 | Payment requests | Request, approve, and release payments that have no purchase order |
@@ -35,7 +35,7 @@ The deployment files leave the Board limits empty. New purchase orders and payme
 
 | Purchase orders | On a phone |
 | :---: | :---: |
-| <img src="docs/images/purchase-orders.png" alt="Purchase orders with one order opened to show its vendor invoice and approval" width="640"> | <img src="docs/images/dashboard-phone.png" alt="The same approvals as cards on a phone, with Reject and Approve buttons" width="220"> |
+| <img src="docs/images/purchase-orders.png" alt="Purchase orders with a drawing of each product and one order opened to show its approval steps" width="640"> | <img src="docs/images/dashboard-phone.png" alt="The same approvals on a phone, with the steps, Reject, and Approve" width="220"> |
 
 ## Technology
 

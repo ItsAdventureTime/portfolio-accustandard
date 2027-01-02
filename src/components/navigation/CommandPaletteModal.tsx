@@ -118,7 +118,7 @@ function SearchPanel({ mode, entries, onClose }: Pick<CommandPaletteModalProps, 
                     tabIndex={-1}
                     onClick={() => choose(entry)}
                     onPointerMove={() => setActiveIndex(index)}
-                    className={`flex min-h-[44px] w-full items-baseline justify-between gap-4 rounded-[3px] px-3 py-2.5 text-left ${
+                    className={`flex min-h-[44px] w-full items-baseline justify-between gap-4 rounded-md px-3 py-2.5 text-left ${
                       isActive ? 'bg-selected text-brand-navy' : 'text-ink'
                     }`}
                   >

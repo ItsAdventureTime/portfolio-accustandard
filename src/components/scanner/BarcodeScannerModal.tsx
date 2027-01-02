@@ -71,7 +71,7 @@ function Scanner({ onClose, onScan }: Omit<BarcodeScannerModalProps, 'isOpen'>) 
   return (
     <>
       <DialogBody>
-        <div className="relative aspect-[4/3] max-h-[320px] w-full overflow-hidden bg-brand-navy text-white">
+        <div className="relative aspect-[4/3] max-h-[320px] w-full overflow-hidden rounded-md bg-brand-navy text-white">
           <div id={READER_ID} className="h-full w-full" />
           {camera !== 'on' && (
             <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-brand-navy px-6 text-center">
