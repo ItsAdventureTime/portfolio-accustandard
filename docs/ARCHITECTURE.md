@@ -57,7 +57,7 @@ The app is one client-side workspace in `src/app/page.tsx` with seven permission
 3. GORM `AutoMigrate` applies the runtime models listed in `runtimeModels()`.
 4. Idempotent seed scripts run in a transaction: `002_seed_data.sql`, then `006_inc02_seed_data.sql`.
 
-`003` removes only obsolete prototype tables and preserves current runtime tables. `004` copies legacy `d_csstatus`, `dcs_status`, and `s_idate` values into `board_status` and `si_date` before dropping the old columns. See [`backend/migrations/README.md`](backend/migrations/README.md) for table and seed rules.
+`003` removes only obsolete prototype tables and preserves current runtime tables. `004` copies legacy `d_csstatus`, `dcs_status`, and `s_idate` values into `board_status` and `si_date` before dropping the old columns. See [`backend/migrations/README.md`](../backend/migrations/README.md) for table and seed rules.
 
 ## API and role boundary
 
@@ -67,7 +67,7 @@ The Go API provides the full demo workflow surface:
 - Inventory: `GET /api/v1/inventory`, `POST /api/v1/inventory/receive`, `POST /api/v1/inventory/stock`, `GET /api/v1/replenishment`.
 - RFQs: `GET` and `POST /api/v1/rfqs`.
 - Approvals: `GET /api/v1/approvals`, `POST /api/v1/approvals/{id}/approve`, `POST /api/v1/approvals/{id}/reject`.
-- Quotations: `GET` and `POST /api/v1/quotations`, `POST /api/v1/quotations/{id}/accept`.
+- Quotations: `GET` and `POST /api/v1/quotations`, `POST /api/v1/quotations/{id}/submit`, `POST /api/v1/quotations/{id}/accept`.
 - ROI: `GET /api/v1/roi`, `POST /api/v1/roi`, `POST /api/v1/roi/calculate`.
 - Vendor invoices: `GET` and `POST /api/v1/vendor-invoices`, `POST /api/v1/vendor-invoices/{id}/match`.
 - Statements of account: `GET /api/v1/soa`, `POST /api/v1/soa/allocate-collection`, `POST /api/v1/soa/rows`, `PUT /api/v1/soa/rows/{id}`, `DELETE /api/v1/soa/rows/{id}`.
@@ -118,7 +118,7 @@ Users never post directly to accounting ledgers. Validated transactions enter th
 
 ## Visual system
 
-The interface uses the "Company letterhead" system documented in [`DESIGN.md`](DESIGN.md). Key points:
+The interface uses the "Company letterhead" system documented in [`DESIGN.md`](../DESIGN.md). Key points:
 
 - Tailwind CSS v4 CSS-first tokens in `src/app/globals.css`: white canvas (`#ffffff`), tinted rail (`#f3f5fb`), selected row (`#e7ebf9`), brand blue (`#2f4199`), brand navy (`#1b2a6b`), brand red (`#e51d24`, logo and lower header rule only), and semantic waiting, done, and problem pairs.
 - Local Archivo variable font (`wght`, `wdth`, including `₱`) loaded through `next/font/local` from `src/app/fonts/`, with SIL OFL 1.1 license and provenance record.
@@ -136,4 +136,4 @@ The demo runs as two containers through OrbStack Compose (`name: accustandard-po
 
 `scripts/launch-orbstack-demo.sh` handles OrbStack startup, the external tunnel network, the file secret at `~/docker/portfolio/accustandard/secrets/postgres_password.txt` (mode `700` directory and `600` file), image build or archive load, and Compose startup with probes. See [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) for operator steps and Cloudflare Tunnel routing.
 
-Production identity, sessions, and server-enforced authorization remain outside this demo's claim. See [`SECURITY.md`](SECURITY.md) and [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+Production identity, sessions, and server-enforced authorization remain outside this demo's claim. See [`SECURITY.md`](../SECURITY.md) and [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).

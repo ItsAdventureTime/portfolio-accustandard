@@ -1,57 +1,82 @@
-# Contributing to the AccuStandard Portfolio Demo
+# Contributing
 
-Read [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) first. It records what the demo actually implements and what validation ran. UI-only state and seeded statuses are not evidence of server persistence.
+This guide covers how to change, check, commit, and publish the AccuStandard demo. Start with [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md), which separates what the server really does from what the demo only simulates.
 
-This guide covers development standards, documentation synchronization, validation, and GitHub publication for the **AccuStandard Medical ERP & Supply Chain Dashboard**. Follow [`PROJECT_UPDATE_STANDARD.md`](PROJECT_UPDATE_STANDARD.md) after every project update.
+## Before you change anything
 
-## Documentation synchronization
-
-Update every affected active document when code, UI components, dependencies, build scripts, deployment, or design changes. The active documents are `README.md`, `ARCHITECTURE.md`, `DEPLOYMENT_GUIDE.md`, `IMPLEMENTATION_STATUS.md`, `UI_UX_ACCESSIBILITY_GUIDE.md`, `SECURITY.md`, `PROJECT_UPDATE_STANDARD.md`, `GITHUB_HTTPS_WORKFLOW.md`, `DESIGN.md`, `PRODUCT.md`, and `backend/migrations/README.md`. Do not copy outdated instructions into quarantined folders or historical notes.
+- Read [`AGENTS.md`](AGENTS.md), [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md), and the guide for the part you will touch.
+- Check the current official documentation of the framework or tool involved. Next.js 16 differs from earlier versions, and its own guides ship in `node_modules/next/dist/docs/`. If that research changes a runtime, security, accessibility, deployment, or dependency rule, note the source in the affected guide.
+- Keep API contracts, role limits, COSO controls, and the line between demo and production as they are, unless the task is to change them.
 
 ## Development standards
 
-- Write in US English with active voice, specific verbs, and sentence case for new UI labels, buttons, headings, and helper text. Follow [`STYLE_GUIDE.md`](STYLE_GUIDE.md).
-- Preserve the single-source API state model, role-specific queues, no-self-approval rule, Sales Quote GM-only approval, client acceptance evidence gate, and atomic goods receipt quantity checks.
-- Keep the demo dataset synthetic and limited to the Philippines. Do not add cities, provinces, streets, ZIP codes, real names, real contacts, real document IDs, or real amounts.
-- Keep the Go API as the runtime store. Browser `localStorage` holds only the demo reset timestamp, never business transactions.
-- Keep all fonts local. The app uses a vendored Archivo variable font through `next/font/local`, with no Google Fonts requests.
-- Use Tailwind CSS v4 CSS-first tokens in `src/app/globals.css`. Do not add a legacy v3 tailwind config.
-- Use `DialogFrame` and `StepForm` for dialogs, `ConfirmDialog` for decisions that cannot be undone, and `RecordTable` for record lists. Edit demo records only in `src/lib/demoData.ts`, then run `npm run seed:sql`.
-- Use the control sizes from `DESIGN.md` and keep minimum targets of 36px with a mouse and 44px on touch devices.
+- Write US English in the active voice, with sentence case for labels, buttons, and headings.
+- Edit the fictional records only in `src/lib/demoData.ts`, then run `npm run seed:sql`. It writes both SQL seed files.
+- Use fictional data only, with `Philippines` as the only place name. Leave out cities, provinces, streets, ZIP codes, real names, contacts, document numbers, and amounts.
+- Keep business records in the Go API. Browser `localStorage` holds only the time of the last demo reset.
+- Preserve the approval order, the ban on approving your own document, client acceptance for quotations, and the quantity checks in receiving.
+- Define design tokens in `src/app/globals.css` with Tailwind CSS v4. Do not add a v3 config file.
+- Use `DialogFrame` and `StepForm` for dialogs, `ConfirmDialog` for decisions that cannot be undone, and `RecordTable` for lists.
+- Controls are at least 36px high with a mouse and 44px on touch devices.
+- Fonts stay in the repository. The app must not request Google Fonts.
 
-## Validation
+## Checks
 
-Run lint, typechecking, static export, Go checks, and the deployment contract check before committing:
+Run these before you commit:
 
 ```bash
-npm run lint && npx tsc --noEmit && npm run build
+npm run lint && npx tsc --noEmit && npm run seed:check && npm run build
 cd backend && go vet ./... && go test ./...
 bash scripts/check-demo-deployment-contract.sh
 ```
 
-The production build uses `next build --webpack`, the verified static export path. Next.js 16 uses Turbopack by default, so keep the Webpack opt-out unless a build check proves the default path works.
+One database test needs PostgreSQL 18. It is skipped unless `ACCUSTANDARD_TEST_DATABASE_URL` points to an empty test database. The last script needs Docker Compose.
 
-Record the exact checks and results in `IMPLEMENTATION_STATUS.md`. For a documentation-only change, say so and do not imply that a build or runtime check ran.
+`npm run build` uses Webpack because that is the export path we have tested. Keep the flag until a build proves that the default works too.
 
-## Demo deployment
+Record the exact checks and results in `docs/IMPLEMENTATION_STATUS.md`. If a check could not run, say so. For a change to documents only, say that no build ran.
 
-The demo runs as two containers through macOS OrbStack Compose (`name: accustandard-portfolio`):
+## Documents
 
-- `accustandard-portfolio_db`: `docker.io/library/postgres:18-alpine`, named volume `postgres_data` at `/var/lib/postgresql`, internal `accustandard-internal`.
-- `accustandard-portfolio_app`: locally built `accustandard-portfolio-app:latest` (`pull_policy: never`), unified Go server serving the Next.js export and `/api/v1` on internal port `8080`, joined to `cloudflared-network` with alias `accustandard-portfolio-app` and OrbStack `.orb.local` labels. No service publishes a host port.
+Update each affected guide in the same change. The [README](README.md#documentation) lists them all. Move retired files to `nope-2027/`, which Git, Docker, TypeScript, and ESLint ignore.
 
-Follow [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) for manual `docker compose` launch steps, `scripts/launch-orbstack-demo.sh`, Cloudflare Tunnel routing, probes, resets, and troubleshooting.
+## Commits
 
-## GitHub workflow
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with `feat`, `fix`, `docs`, `style`, `refactor`, `test`, or `chore`. Say what changed for the reader in the first line. Use the body for the reason or for anything the diff does not show. Put one logical change in each commit, and sign it.
 
-Use local `main` for project commits and publish only to remote `refs/heads/main`.
+Before you commit, check the branch, the staged files, and the diff for secrets or real data:
+
+```bash
+git status --short
+git diff --check
+```
+
+## Publish to GitHub
+
+Work on local `main` and publish to `main` on GitHub. All access to GitHub goes through the GitHub CLI over HTTPS. Do not use SSH remotes, passkeys, or a direct `git push`. An SSH key may sign commits, but it is never used to connect.
+
+Check the account and the remote first:
 
 ```bash
 gh auth status --active --hostname github.com
 gh config set git_protocol https --host github.com
-gh auth setup-git --hostname github.com
-git remote set-url origin https://github.com/ItsAdventureTime/portfolio-accustandard.git
 git remote get-url origin
 ```
 
-Follow [`GITHUB_HTTPS_WORKFLOW.md`](GITHUB_HTTPS_WORKFLOW.md). Publish remote Git objects and the `main` ref through authenticated `gh api` calls over HTTPS. Local staging and commits use local Git. Do not use SSH remotes, SSH keys, passkeys, or direct `git push`. Use Conventional Commits with `feat`, `fix`, `style`, `docs`, `refactor`, or `chore` prefixes.
+The remote must be `https://github.com/ItsAdventureTime/portfolio-accustandard.git`. If you are signed out, run `gh auth login --git-protocol https --skip-ssh-key`.
+
+GitHub CLI has no push command, so publishing uses the [Git database API](https://docs.github.com/en/rest/git) through `gh api`:
+
+1. Read the current commit of `main`. Your local commits must build on it.
+2. For each commit, oldest first, upload the changed files as blobs and create a tree from them.
+3. Create the commit with the same message, author, dates, parent, and signature. GitHub must return the same commit ID as your local one.
+4. Move `refs/heads/main` to the last commit with `force=false`.
+
+Read the ref again afterward and compare it with your local `main`:
+
+```bash
+gh api repos/ItsAdventureTime/portfolio-accustandard/git/ref/heads/main --jq '.object.sha'
+git rev-parse main
+```
+
+A forced update or any other rewrite of published history needs the owner's explicit approval. Publishing does not deploy the demo. [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) covers that separately.

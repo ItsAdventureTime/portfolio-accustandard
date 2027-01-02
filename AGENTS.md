@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Writing standard
 
-Use the repository rules in [`STYLE_GUIDE.md`](STYLE_GUIDE.md) for current UI
+Use the repository rules in [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) for current UI
 copy, documentation, and user-facing messages. Write in English (US) with a
 professional, conversational, and engaging tone. Prefer active voice, concise
 sentences, specific verbs, consistent terminology, and a final proofreading pass.

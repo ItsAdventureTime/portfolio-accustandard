@@ -1,4 +1,4 @@
-# AccuStandard Portfolio Demo Deployment Guide
+# Deployment guide
 
 This guide explains how to build, start, verify, and troubleshoot the two-container portfolio demo on macOS OrbStack behind an existing Cloudflare Tunnel (`https://accustandard.delegateops.business`).
 
@@ -38,15 +38,19 @@ Named volume: postgres_data (/var/lib/postgresql)
 
 ### Runtime boundaries
 
-- **Two containers only:** `accustandard-portfolio_app` serves the exported Next.js site at `/`, `/api/v1/*`, and `/healthz` on port `8080`. No Nginx, Caddy, Apache, or Node server container sits in front of it.
-- **Alpine images across every stage:** `deploy/demo/Dockerfile` builds the frontend on `docker.io/library/node:lts-alpine`, compiles the static Go binary on `docker.io/library/golang:alpine`, and runs on `docker.io/library/alpine:latest`. The database uses `docker.io/library/postgres:18-alpine`.
-- **Network isolation:** Only `app` joins `cloudflared-network` (alias `accustandard-portfolio-app`). `db` attaches only to `accustandard-internal` (`internal: true`). Neither container publishes host ports.
-- **Local-only app image (`pull_policy: never`):** `accustandard-portfolio-app:latest` is built locally from `deploy/demo/Dockerfile` and is not pushed to Docker Hub. Setting `pull_policy: never` on `app` lets `docker compose pull` skip the app image while still updating `postgres:18-alpine`.
-- **File secret, zero `.env` files:** PostgreSQL and the Go entrypoint both read `/run/secrets/postgres_password`, mounted from `./secrets/postgres_password.txt` (relative to `compose.yaml`) with mode `700` on the directory and `600` on the file.
+The stack has two containers. `accustandard-portfolio_app` serves the exported site at `/`, the API at `/api/v1/*`, and the health check at `/healthz`, all on port `8080`. No Nginx, Caddy, Apache, or Node server sits in front of it.
+
+Every stage uses an Alpine image. `deploy/demo/Dockerfile` builds the frontend on `node:lts-alpine`, compiles the Go binary on `golang:alpine`, and runs it on `alpine:latest`. The database runs on `postgres:18-alpine`.
+
+Only `app` joins `cloudflared-network`, where its alias is `accustandard-portfolio-app`. The database stays on `accustandard-internal`, which has no route outside. Neither container publishes a host port.
+
+The app image exists only on your machine and is never pushed to a registry. Because `app` sets `pull_policy: never`, `docker compose pull` skips it and still updates PostgreSQL.
+
+There is no `.env` file. PostgreSQL and the Go entrypoint both read the password from `/run/secrets/postgres_password`, mounted from `./secrets/postgres_password.txt` next to `compose.yaml`. Give the directory mode `700` and the file mode `600`.
 
 ## Compose configuration reference
 
-File location in the repository: [`deploy/demo/compose.yaml`](deploy/demo/compose.yaml).
+File location in the repository: [`deploy/demo/compose.yaml`](../deploy/demo/compose.yaml).
 
 | Container | Variable | Value | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -61,6 +65,8 @@ File location in the repository: [`deploy/demo/compose.yaml`](deploy/demo/compos
 | `app` | `DATABASE_NAME` | `accustandard_demo` | Target database |
 | `app` | `DATABASE_USER` | `accustandard_demo` | Database user |
 | `app` | `DATABASE_PASSWORD_FILE` | `/run/secrets/postgres_password` | Entrypoint builds `DATABASE_URL` from this file |
+
+Two optional variables on `app` decide when the Board Chairman must approve. `BOARD_PO_THRESHOLD` covers purchase orders and `BOARD_RFP_THRESHOLD` covers payment requests. Each takes an amount in pesos, and amounts at or above it go to the Board. `compose.yaml` sets neither, so in this stack the General Manager gives the last approval.
 
 The `postgres_data` volume mounts at `/var/lib/postgresql`, which matches the PostgreSQL 18+ official Docker image data layout (`/var/lib/postgresql/18/docker`).
 
@@ -126,11 +132,13 @@ Use `--reset-db` only when you intend to wipe the demo database volume.
 
 ## Cloudflare Tunnel setup
 
-In Cloudflare Zero Trust (**Networks > Tunnels > [Your Tunnel] > Public Hostnames**), configure:
+In Cloudflare Zero Trust, open **Networks > Tunnels**, choose your tunnel, and add this public hostname:
 
-- **Public Hostname:** `accustandard.delegateops.business`
-- **Service Type:** `HTTP`
-- **URL:** `accustandard-portfolio-app:8080`
+| Field | Value |
+| :--- | :--- |
+| Public hostname | `accustandard.delegateops.business` |
+| Service type | `HTTP` |
+| URL | `accustandard-portfolio-app:8080` |
 
 For a local tunnel configuration file:
 
@@ -145,9 +153,11 @@ Confirm your `cloudflared` container is attached to `cloudflared-network`, and c
 
 The Go server sets `Cache-Control: no-store` on `/api/*`, `public, max-age=31536000, immutable` on `/_next/static/*`, and `no-cache` on HTML documents. If your Cloudflare zone uses a "Cache Everything" rule, add a bypass for `/api/*`:
 
-- **Rule Name:** `Bypass Cache for AccuStandard API`
-- **Expression:** `(http.host eq "accustandard.delegateops.business" and starts_with(http.request.uri.path, "/api/"))`
-- **Cache Eligibility:** `Bypass cache`
+| Field | Value |
+| :--- | :--- |
+| Rule name | `Bypass Cache for AccuStandard API` |
+| Expression | `(http.host eq "accustandard.delegateops.business" and starts_with(http.request.uri.path, "/api/"))` |
+| Cache eligibility | `Bypass cache` |
 
 ## Verification
 

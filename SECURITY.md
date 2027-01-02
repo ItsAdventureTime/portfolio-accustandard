@@ -27,7 +27,7 @@ The Compose stack reads the demo database password from a local file, `postgres_
 - The Go service requires `DATABASE_URL` at startup and has no fallback credential.
 - The app container publishes no host ports. Only `accustandard-portfolio-app` joins the external tunnel network; PostgreSQL stays on the internal network.
 
-See [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) for launch, probes, and tunnel setup.
+See [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) for launch, probes, and tunnel setup.
 
 ## Application controls
 
@@ -38,7 +38,7 @@ See [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) for launch, probes, and tunnel 
 
 ## Commit integrity and remote protocol
 
-- Follow [`PROJECT_UPDATE_STANDARD.md`](PROJECT_UPDATE_STANDARD.md) and [`GITHUB_HTTPS_WORKFLOW.md`](GITHUB_HTTPS_WORKFLOW.md). Publish remote Git objects and `refs/heads/main` through authenticated `gh api` calls over HTTPS. Local staging and commits use local Git. Do not use SSH remotes, SSH keys, `gh ssh-key`, passkeys, or direct `git push`.
+- Publish through the GitHub CLI over HTTPS, as described in [`CONTRIBUTING.md`](CONTRIBUTING.md#publish-to-github). Do not use SSH remotes, passkeys, or a direct `git push`.
 - HTTPS transport does not replace code review or acceptance evidence. A local commit does not prove the demo passed its checks.
 - Review the working tree before any remote action, and verify that secrets and quarantined material remain untracked.
 

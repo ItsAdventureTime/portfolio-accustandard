@@ -4,7 +4,7 @@
 **Updated:** 2027-01-02
 **Scope:** Next.js letterhead shell, Dashboard, Purchasing and receiving, shared interaction patterns, and feature modules
 
-This guide records the visual language and interaction contract for the portfolio demo. It follows [`DESIGN.md`](DESIGN.md) and complements the verification record in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+This guide records the visual language and interaction contract for the portfolio demo. It follows [`DESIGN.md`](../DESIGN.md) and complements the verification record in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
 
 ## Brand and visual system
 
@@ -48,7 +48,7 @@ Color supports state but never carries it alone. Every status is written in word
 - **Focus visibility:** `:focus-visible` renders a 2px `brand-blue` outline with a 2px offset. On navy or blue fills, add a 2px white inner ring. `html` sets `scroll-padding-top` above the sticky header height so focused elements are never obscured (WCAG 2.2, 2.4.11).
 - **Menus and sorting:** `More tools` follows the WAI-ARIA menu-button pattern (arrow keys, Home/End, Escape, outside click, focus restore). Sortable table headers follow the WAI-ARIA APG sortable table pattern (`<button>` inside `<th>`, `aria-sort` and sort arrow on the active column only).
 - **Approvals and rejections:** Approval happens in one click from an expanded detail row (or mobile card), never from a status label. Rejection requires confirmation in `ConfirmDialog` (`role="alertdialog"`). Both buttons disable while the request runs, and focus then moves to the decided record, the next record, or the page title. After a failed request, focus returns to the button. Dialogs return focus to the control that opened them (`useDialogFocusReturn`).
-- **Motion:** Follow the motion table in [`DESIGN.md`](DESIGN.md). With `prefers-reduced-motion: reduce`, nothing moves and only short fades remain.
+- **Motion:** Follow the motion table in [`DESIGN.md`](../DESIGN.md). With `prefers-reduced-motion: reduce`, nothing moves and only short fades remain.
 
 ### Modal and notification contracts
 

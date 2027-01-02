@@ -1,7 +1,7 @@
 # AccuStandard Implementation Status
 
 **Last reviewed:** 2027-01-02
-**Status:** Production demo is live at `https://accustandard.delegateops.business` on macOS OrbStack (`accustandard-portfolio`) through Cloudflare Tunnel. Local branch `redesign/letterhead` holds the company letterhead redesign of every screen, dialog, and printed document (Increments 06 and 07). It is not pushed or deployed.
+**Status:** The letterhead redesign of every screen, dialog, and printed document is on `main`. It has not been deployed. The live demo at `https://accustandard.delegateops.business` still runs the version from before the redesign.
 
 ## Current architecture
 
@@ -18,19 +18,7 @@
 
 ## Implemented API surface
 
-All routes live under `/api/v1`. `/healthz`, `/api/v1/health`, and `/api/v1/readiness` are public; all other routes require `APP_ENV=demo` and a valid `X-Demo-Role`.
-
-- Inventory: `GET /inventory`, `POST /inventory/receive`, `POST /inventory/stock`, `GET /replenishment`.
-- RFQs: `GET /rfqs`, `POST /rfqs`.
-- Approvals: `GET /approvals`, `POST /approvals/{id}/approve`, `POST /approvals/{id}/reject`.
-- Quotations: `GET /quotations`, `POST /quotations`, `POST /quotations/{id}/submit`, `POST /quotations/{id}/accept`.
-- ROI: `GET /roi`, `POST /roi`, `POST /roi/calculate`.
-- Vendor invoices: `GET /vendor-invoices`, `POST /vendor-invoices`, `POST /vendor-invoices/{id}/match`.
-- SOA: `GET /soa`, `POST /soa/allocate-collection`, `POST /soa/rows`, `PUT /soa/rows/{id}`, `DELETE /soa/rows/{id}`.
-- Purchase orders: `GET /purchase-orders`, `POST /purchase-orders`.
-- RFPs: `GET /rfps`, `POST /rfps`, `POST /rfps/{id}/release`.
-- QBO queue: `GET /qbo-queue`, `POST /qbo-queue/{id}/sync`.
-- Audit and demo: `GET /audit-logs`, `POST /demo/reset`.
+[`ARCHITECTURE.md`](ARCHITECTURE.md#api-and-role-boundary) lists every route and the roles that may use it.
 
 Receiving and collection allocation run inside database transactions with row locks and state checks. Quotation creation and acceptance, ROI calculation, vendor invoice creation and three-way match, stock entry, SOA row mutations, and Admin-only demo reset persist to PostgreSQL. Approval handlers read the simulated actor from `X-Demo-Role` request context and reject self-approval. When the API is offline, the browser shows the same fictional records and says that changes stay in the browser until reload.
 
@@ -48,9 +36,9 @@ Receiving and collection allocation run inside database transactions with row lo
 
 ## Visual system
 
-The "Company letterhead" system is documented in [`DESIGN.md`](DESIGN.md). The palette uses white canvas, tinted rail (`#f3f5fb`), brand blue (`#2f4199`), brand navy (`#1b2a6b`), brand red (`#e51d24`, logo and lower header rule only), and semantic waiting, done, and problem pairs. Workflow status is always written in plain words through `src/lib/workflow.ts`. Archivo is vendored in `src/app/fonts/Archivo-Variable.woff2` under SIL OFL 1.1 with a provenance record, and the app makes zero requests to Google Fonts. Controls use 3px corners (0px on table frames) and minimum target heights of 36px with a mouse and 44px on touch devices.
+The "Company letterhead" system is documented in [`DESIGN.md`](../DESIGN.md). The palette uses white canvas, tinted rail (`#f3f5fb`), brand blue (`#2f4199`), brand navy (`#1b2a6b`), brand red (`#e51d24`, logo and lower header rule only), and semantic waiting, done, and problem pairs. Workflow status is always written in plain words through `src/lib/workflow.ts`. Archivo is vendored in `src/app/fonts/Archivo-Variable.woff2` under SIL OFL 1.1 with a provenance record, and the app makes zero requests to Google Fonts. Controls use 3px corners (0px on table frames) and minimum target heights of 36px with a mouse and 44px on touch devices.
 
-The first independent review of Increment 06 ran on 2027-01-02 against the Go API and PostgreSQL 18 and failed with two blockers, three major, and two minor findings. The fixes are on `redesign/letterhead`. A second review of the blockers and major findings passed on 2027-01-02 against the Go API and a fresh PostgreSQL 18 database.
+The first independent review of Increment 06 ran on 2027-01-02 against the Go API and PostgreSQL 18 and failed with two blockers, three major, and two minor findings. The fixes are in the code. A second review of the blockers and major findings passed on 2027-01-02 against the Go API and a fresh PostgreSQL 18 database.
 
 ## Demo and production boundary
 
@@ -60,9 +48,23 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 - The dataset is synthetic and scoped to the Philippines. Addresses omit cities, provinces, streets, and ZIP codes.
 - Attachment authorization, idempotency keys, immutable audit retention, and a production migration chain remain outside this demo.
 
+## Open decisions
+
+- The Compose file sets no Board limits, so new purchase orders and payment requests on the server end with the General Manager. The owner still has to choose the amounts.
+- The printed statement separates invoices by age, with 30 days as the limit. The screen uses the due date. Both agree for the sample clients, which all have 30-day terms, and differ when a due date is set to anything else.
+
 ## Validation record
 
-### 2027-01-02 Increment 07, redesign of every screen (`redesign/letterhead`)
+### 2027-01-02 Repository cleanup
+
+- Changed documents, ignore rules, and package details only. The app and server code did not change.
+- `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm run seed:check`, and `npm run build`: passed. Lint covers the whole repository.
+- `go vet ./...` and `go test ./...`: passed without the PostgreSQL test, which was skipped because no test database was set.
+- All relative links in the Markdown files lead to an existing file and heading.
+- The screenshots in `docs/images/` come from the static build with sample data.
+- Not run: the deployment contract check, the OrbStack image build with the new `.dockerignore`, and deployment.
+
+### 2027-01-02 Increment 07, redesign of every screen
 
 - `npx tsc --noEmit`, `npx eslint src scripts`, `npm run build:demo`, and `npm run seed:check`: passed.
 - `gofmt -l`, `go vet ./...`, and `go test ./...`: passed. The migration integration test ran for the first time against PostgreSQL 18 and passed.
@@ -73,20 +75,20 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 - `npm audit --omit=dev` reports advisories for Next.js 16.3.0 and three indirect packages. The deployed app is a static export without a Next.js server, and the packages were not upgraded.
 - Not run: Safari and Firefox, physical touch devices, camera scanning, paper print, the OrbStack image rebuild, and deployment.
 
-### 2027-01-02 Increment 06 review fixes (`redesign/letterhead`)
+### 2027-01-02 Increment 06 review fixes
 
 - `npm run lint`, `npx tsc --noEmit`, `npm run build`, and `cd backend && go vet ./... && go test ./...`: passed. A new test covers a General Manager stage that is pending together with the Board stage.
 - Browser check of the static build in offline mode: no sideways scroll on Dashboard, Purchase orders, and Receiving at 320, 375, 768, 1024, 1280, and 1440px. Double clicks approve one document, and the receiving form saves only from its last step.
 - Independent recheck with the live API and database: the General Manager, Board, and Admin approval order, single receive and approve requests, screen widths, and Reject rights passed.
 - Not run: Safari and Firefox, physical touch devices, paper or PDF print, the OrbStack image rebuild, and deployment.
 
-### 2027-01-02 Increment 06 batch 1 (`redesign/letterhead`, pre-review implementer checks)
+### 2027-01-02 Increment 06 batch 1 (checks before the review)
 
 - `npm run lint`: passed (`eslint .`).
 - `npx tsc --noEmit`: passed with zero errors.
 - `npm run build`: passed (`next build --webpack`; prerendered `/`, `/_not-found`, `/icon.svg`, and `/manifest.json` with zero external Google Fonts references).
 - `cd backend && go vet ./... && go test ./...`: passed (`cmd/server`, `internal/db`, `internal/handlers`), including new tests for `itemClass` in inventory rows and `created_at` timestamps on seeded `approval_logs`, `purchase_orders`, and `payment_requests`. `TestCleanupMigrationKeepsCurrentQuotationAndVendorInvoiceRows` skipped in the project container because `ACCUSTANDARD_TEST_DATABASE_URL` is unset.
-- Not yet run on `redesign/letterhead`: OrbStack image rebuild, live HTTPS deployment, and independent browser QA (reserved for the reviewer).
+- Not run at that time: OrbStack image rebuild, live HTTPS deployment, and independent browser QA (reserved for the reviewer).
 
 ### 2027-01-02 Live HTTPS, OrbStack, build, and repository hygiene verification (Increment 05 baseline)
 
