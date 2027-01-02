@@ -69,9 +69,10 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 
 - The owner backed up the PostgreSQL 18 database, started the new containers, added the two routes without a Worker, and connected the repository to Workers Builds.
 - Workers Builds built and deployed commit `3c79269` in 85 seconds, and GitHub shows the check as passed. The Worker took over the site at 05:57 UTC.
-- From the Worker: `/` returned 200, `/index.html` redirected to `/`, and an unknown page returned the site's own 404 page. All three sent the security headers. The 10 files the start page loads returned 200 with one-year caching.
+- From the Worker: `/` returned 200, `/index.html` redirected to `/`, and an unknown page returned 404 with the Next.js default page, which does not use the letterhead design. All three sent the security headers. The 10 files the start page loads returned 200 with one-year caching.
 - From the Mac: `/healthz`, `/health`, and `/api/v1/readiness` returned 200 with the database connected. An unknown API path returned a JSON 404. Quotations returned 401 without a role and 200 as Admin. The app log shows that page requests no longer reach the Mac.
-- Not run: a browser check of the live site, the offline view with the containers stopped, and a test restore of the live backup.
+- In a browser: all eight screens opened with live data as General Manager, and the dashboard fit a phone width of 375 px. The only console error was Cloudflare's own analytics script, which Cloudflare adds to the page and the test browser blocks. No record was changed.
+- Not run: saving a change on the live site, the offline view with the containers stopped, and a test restore of the live backup.
 
 ### 2027-01-02 Repository cleanup
 
