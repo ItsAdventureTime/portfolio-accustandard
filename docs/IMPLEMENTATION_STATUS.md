@@ -55,6 +55,17 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 
 ## Validation record
 
+### 2027-01-02 Lists, links, and motion
+
+- Every record list now uses `RecordTable`, including the approvals on the Dashboard, purchase orders, and receiving. Document numbers and counts on the Dashboard open that record or filtered list.
+- Tabs and filters stay in the address. Typed search text does not.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build:demo`, `npm run seed:check`, and `bash scripts/check-demo-deployment-contract.sh`: passed. The server code did not change, so the Go tests did not run.
+- In a browser on the static build with sample data: eleven views at eleven widths from 320 to 1920 px had no sideways scroll, and no control below 768 px was lower than 44 px. On a 390 px phone, the inventory list went from 9.1 to 6.2 screens, statements from 6.2 to 4.6, purchase orders from 4.9 to 4.4, and the Dashboard from 4.5 to 4.1. The audit log stayed at 4.5.
+- Also in the browser: approval on two screens, Back and Forward with a filter, a reload with wrong filter values, `More tools`, three dialogs, search to an invoice, and 18 focused rows below the sticky table head.
+- Text and status colors on the selected and the green row background reach a contrast of at least 5.6:1.
+- Fixed on the way: Back and Forward did not move focus to the page title, because the router drew the new screen first.
+- Not run: the reduced-motion setting in a browser, a screen reader, a real phone, Safari, Firefox, and the live API.
+
 ### 2027-01-02 Website on Cloudflare Workers, PostgreSQL 19
 
 - `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm run seed:check`, and the static build: passed on Node.js 24. The image build passed on Node.js 26.
