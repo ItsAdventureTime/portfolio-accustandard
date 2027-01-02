@@ -65,6 +65,13 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 - PostgreSQL 19 refuses to start on the PostgreSQL 18 volume, so it uses its own volume.
 - The live release is recorded in the next entry. The rehearsal used a readable password file, because Linux applies file ownership differently from OrbStack.
 
+### 2027-01-02 Page not found in the letterhead design
+
+- `src/app/not-found.tsx` replaces the Next.js default page. It shows the logo, a short message, and a link to the dashboard.
+- `npm run lint`, `npx tsc --noEmit`, and `npm run build:demo`: passed.
+- In a browser on the local static build: `/nope` and `/old/orders/12` returned 404 with the new page. It fit widths of 1024 px and 375 px, and the link opened the dashboard with the keyboard.
+- The app image on the Mac still contains the earlier page, which visitors see only after a rollback from Workers.
+
 ### 2027-01-02 Live release, Cloudflare Workers and PostgreSQL 19
 
 - The owner backed up the PostgreSQL 18 database, started the new containers, added the two routes without a Worker, and connected the repository to Workers Builds.

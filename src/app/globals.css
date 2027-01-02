@@ -438,7 +438,7 @@
     color: #ffffff;
   }
 
-  .lh-btn-primary:hover:enabled {
+  .lh-btn-primary:hover:is(:enabled, :any-link) {
     border-color: var(--color-brand-navy);
     background: var(--color-brand-navy);
   }
@@ -465,7 +465,7 @@
     background: #7f0e14;
   }
 
-  :is(.lh-btn-primary, .lh-btn-secondary, .lh-btn-danger):active:enabled {
+  :is(.lh-btn-primary, .lh-btn-secondary, .lh-btn-danger):active:is(:enabled, :any-link) {
     transform: translateY(1px);
   }
 
