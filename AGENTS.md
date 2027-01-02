@@ -17,6 +17,12 @@ sentences, specific verbs, consistent terminology, and a final proofreading pass
 Avoid hype, filler, vague claims, and AI-patterned phrasing. Preserve technical
 identifiers, workflow statuses, audit evidence, and COSO control language.
 
+## Commit messages
+
+Run every new commit message through the `sloptrim` skill before you commit. In this
+repository that overrides the skill's own rule to leave commit messages alone. The
+format is in [`CONTRIBUTING.md`](CONTRIBUTING.md#commits).
+
 ## Delivery standard
 
 Before execution, review current official guidance for the tools and frameworks

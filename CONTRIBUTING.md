@@ -12,7 +12,7 @@ This guide covers how to change, check, commit, and publish the AccuStandard dem
 
 - Write US English in the active voice, with sentence case for labels, buttons, and headings.
 - Edit the fictional records only in `src/lib/demoData.ts`, then run `npm run seed:sql`. It writes both SQL seed files.
-- Use fictional data only, with `Philippines` as the only place name. Leave out cities, provinces, streets, ZIP codes, real names, contacts, document numbers, and amounts.
+- Use fictional data only, set in the Philippines: Filipino names, peso amounts, DOH hospital levels, and no document dated on a Sunday or national holiday. Search the web for each new company or hospital name, and drop it if a real one uses it. `Philippines` is the only place name. Leave out cities, provinces, streets, ZIP codes, real names, contacts, document numbers, and amounts.
 - Keep business records in the Go API. Browser `localStorage` holds only the time of the last demo reset.
 - Preserve the approval order, the ban on approving your own document, client acceptance for quotations, and the quantity checks in receiving.
 - Define design tokens in `src/app/globals.css` with Tailwind CSS v4. Do not add a v3 config file.
@@ -43,6 +43,8 @@ Update each affected guide in the same change. The [README](README.md#documentat
 ## Commits
 
 Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with `feat`, `fix`, `docs`, `style`, `refactor`, `test`, or `chore`. Say what changed for the reader in the first line. Use the body for the reason or for anything the diff does not show. Put one logical change in each commit, and sign it.
+
+Write the message like a person explaining the change to a colleague. Check it with the `sloptrim` skill before you commit. It should score 20 or lower, and every number, name, and identifier must stay exact. Keep the first line under 72 characters, in the imperative, and without a period at the end. Leave out buzzwords, filler, and lines that credit a tool.
 
 Before you commit, check the branch, the staged files, and the diff for secrets or real data:
 
