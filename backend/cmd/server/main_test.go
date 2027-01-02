@@ -64,6 +64,9 @@ func TestHealthz(t *testing.T) {
 	if recorder.Header().Get("X-Content-Type-Options") != "nosniff" {
 		t.Fatal("healthz response is missing X-Content-Type-Options security header")
 	}
+	if !strings.Contains(recorder.Header().Get("X-Robots-Tag"), "noindex") {
+		t.Fatal("healthz response can appear in search results")
+	}
 }
 
 func TestAPIResponsesDisableCaching(t *testing.T) {

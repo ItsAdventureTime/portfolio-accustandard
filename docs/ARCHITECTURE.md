@@ -45,7 +45,7 @@ The app is one client-side workspace in `src/app/page.tsx` with seven permission
 `backend/cmd/server/main.go` builds a `chi/v5` router and applies:
 
 - Explicit HTTP timeouts (`ReadHeaderTimeout: 5s`, `ReadTimeout: 15s`, `WriteTimeout: 30s`, `IdleTimeout: 60s`, `MaxHeaderBytes: 1 << 20`) and graceful shutdown on `SIGINT` or `SIGTERM`.
-- Baseline security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`).
+- Baseline security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`), and `X-Robots-Tag: noindex, nofollow, noarchive` to stay out of search results.
 - `Cache-Control: no-store` on `/api/*`, including JSON 404 responses for unmatched API paths.
 - `Cache-Control: public, max-age=31536000, immutable` on `/_next/static/*`, and `no-cache` on HTML documents.
 - Static resolution through `os.DirFS` and `http.FileServerFS` with directory index lookup that does not rewrite requests to `/index.html` and trigger redirect loops. `os.DirFS` keeps backend tests fast and independent of `npm run build`.

@@ -36,6 +36,11 @@ See [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) for launch, probes, a
 - **QBO handling:** The QBO queue is a demo stub. No live QuickBooks Online credentials or API calls exist.
 - **Data:** All clients, contacts, suppliers, banks, employees, addresses, document numbers, and amounts are synthetic. Addresses name only the Philippines, without cities, provinces, streets, or ZIP codes. Do not add real personal data, client records, or production identifiers.
 
+## Visitors, crawlers, and analytics
+
+- The site asks search engines not to list it and asks AI tools to stay away. Both are requests, and a crawler can ignore them. The Cloudflare rule in [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md#keep-search-engines-and-ai-bots-out) blocks the crawlers that Cloudflare recognizes. Neither one is access control.
+- Cloudflare adds its Web Analytics script to the pages. The site does not block it. [Cloudflare says](https://www.cloudflare.com/web-analytics/) that it does not use cookies or local storage to collect usage metrics.
+
 ## Commit integrity and remote protocol
 
 - Publish through the GitHub CLI over HTTPS, as described in [`CONTRIBUTING.md`](CONTRIBUTING.md#publish-to-github). Do not use SSH remotes, passkeys, or a direct `git push`.

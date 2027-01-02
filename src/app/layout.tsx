@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   description:
     'Quotations, stock, purchasing, and payments for AccuStandard Medical and Diagnostic Supplies Corporation.',
   applicationName: 'AccuStandard ERP',
+  // The X-Robots-Tag header says the same. Some crawlers read only the page.
+  robots: { index: false, follow: false, noarchive: true },
 };
 
 export const viewport: Viewport = {

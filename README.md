@@ -97,7 +97,7 @@ src/components/   Screens, dialogs, navigation, and printed documents
 src/lib/          Sample data, API client, permissions, and workflow wording
 backend/          Go server, handlers, models, and SQL startup scripts
 deploy/demo/      Dockerfile and Compose file
-public/           Headers for the site on Cloudflare Workers
+public/           Headers and crawler rules for the site on Cloudflare Workers
 scripts/          Seed generator, deployment check, and OrbStack launcher
 docs/             Guides and screenshots
 ```

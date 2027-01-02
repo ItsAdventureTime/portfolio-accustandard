@@ -134,7 +134,7 @@ Use `--reset-db` only when you intend to wipe the demo database volume.
 
 ## Website on Cloudflare Workers
 
-The Worker serves static files only and has no code. `cloudflare.config.ts` holds its name, page rules, and route. `public/_headers` holds the security and cache headers. Workers Builds watches `main` on GitHub, builds the site, and deploys it, so **a push to `main` that touches the website changes the live site**.
+The Worker serves static files only and has no code. `cloudflare.config.ts` holds its name, page rules, and route. `public/_headers` holds the security, cache, and search headers, and `public/robots.txt` holds the crawler rules. Workers Builds watches `main` on GitHub, builds the site, and deploys it, so **a push to `main` that touches the website changes the live site**.
 
 ### Routes
 
@@ -171,6 +171,30 @@ npm run build:demo && npx cf deploy ./out --dry-run
 ### Release order and rollback
 
 If a change touches both the API and the website, update the containers before you push. To undo a website release, open the Worker's **Deployments** and roll back to the earlier version. To take the Worker out completely, turn off or disconnect Workers Builds, then delete the `accustandard.delegateops.business/*` route. The tunnel then serves the copy of the site inside the app image.
+
+### Keep search engines and AI bots out
+
+Three layers keep crawlers away:
+
+| Layer | What it does |
+| :--- | :--- |
+| `X-Robots-Tag` header and `robots` meta tag | Tell search engines not to list the site. A search engine has to open the page to read this |
+| `public/robots.txt` | Asks AI crawlers and assistants to stay away. Cloudflare can add its own rules above ours |
+| Cloudflare custom rule | Blocks the crawlers that ignore both. Create it once in the dashboard |
+
+`robots.txt` does not shut out search engines on purpose. [Google cannot see `noindex` on a page that `robots.txt` blocks](https://developers.google.com/search/docs/crawling-indexing/block-indexing), and could still list the address.
+
+Create the rule in the domain `delegateops.business` under **Security**, **Security rules**, **Create rule**, **Custom rules**. Choose **Edit expression** and paste:
+
+```text
+(http.host eq "accustandard.delegateops.business" and http.request.uri.path ne "/robots.txt" and (cf.verified_bot_category in {"Search Engine Crawler" "Search Engine Optimization" "AI Crawler" "AI Search" "AI Assistant" "Archiver"} or lower(http.user_agent) contains "gptbot" or lower(http.user_agent) contains "chatgpt-user" or lower(http.user_agent) contains "oai-searchbot" or lower(http.user_agent) contains "claude" or lower(http.user_agent) contains "perplexity" or lower(http.user_agent) contains "bytespider" or lower(http.user_agent) contains "ccbot" or lower(http.user_agent) contains "google-agent"))
+```
+
+Set the action to **Block** and deploy it. The rule covers only this hostname. The AI settings under **Security**, **Settings** cover every site on the domain, so leave those alone if another site there should stay in search results. Link previews in chat apps still work. An AI agent that uses a normal browser and does not identify itself can still get in.
+
+### Web Analytics
+
+Cloudflare adds its analytics script to the pages, and nothing in this repository blocks it. If the browser console shows `ERR_BLOCKED_BY_CLIENT` for `static.cloudflareinsights.com`, an ad blocker or a filtering DNS service on that device or network blocks it. Allow `cloudflareinsights.com` there. A Content Security Policy added later must allow `https://static.cloudflareinsights.com` in `script-src`, and `'self'` in `connect-src`.
 
 ## Cloudflare Tunnel setup
 
@@ -294,6 +318,8 @@ Install minor updates, such as 19.0 to 19.1, soon after they come out. They fix 
 - [Cloudflare Tunnel Routing](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/)
 - [PostgreSQL Official Docker Image](https://hub.docker.com/_/postgres)
 - [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
+- [Custom rules](https://developers.cloudflare.com/waf/custom-rules/) and [verified bot categories](https://developers.cloudflare.com/bots/concepts/bot/verified-bots/#legacy-categories)
+- [Web Analytics questions](https://developers.cloudflare.com/web-analytics/faq/)
 - [Workers Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)
 - [Headers for static files on Workers](https://developers.cloudflare.com/workers/static-assets/headers/)
 - [Next.js Static Exports](https://nextjs.org/docs/app/guides/static-exports)
