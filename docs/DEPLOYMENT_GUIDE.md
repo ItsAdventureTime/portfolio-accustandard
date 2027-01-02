@@ -267,6 +267,10 @@ Do not add `-v` unless you want to erase the `postgres_data` volume and reseed f
 
 Admin users can reset the dataset inside the app or by calling `POST /api/v1/demo/reset` with `X-Demo-Role: Admin`. The handler truncates all runtime tables and reloads the canonical seed scripts in one transaction. The seed scripts are part of the app image, so load the new image first when the sample data has changed. Starting a new image does not replace existing records.
 
+### Update PostgreSQL
+
+Install minor updates, such as 19.0 to 19.1, soon after they come out. They fix bugs and security problems and [keep the data as it is](https://www.postgresql.org/support/versioning/). Run `docker compose pull db` in the folder with your Compose file, then start the stack again. A new major version, such as 20, needs its own volume or a data migration.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

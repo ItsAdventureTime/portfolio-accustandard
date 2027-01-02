@@ -73,7 +73,8 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 - `npm run seed:check`, `npm run lint`, `npx tsc --noEmit`, `npm run build:demo`, `go vet ./...`, and `go test ./...` with PostgreSQL 19: passed.
 - In a separate Docker engine, the new image started on a database with the earlier records. `POST /api/v1/demo/reset` then replaced them with the new ones.
 - In a browser on the static build: the dashboard, purchase orders, quotations, inventory, statements, and audit log showed the new records. The dashboard fit a width of 390 px.
-- Not run: the live containers. The live database keeps the earlier records until the owner loads the new image and resets the sample data.
+- Live since 2027-01-02: the owner loaded the new image, restarted both containers, and reset the sample data. Eleven API lists then held the new records and none of the earlier names. In a browser, the dashboard, statements, inventory, and audit log showed them with the label "live data". The database runs PostgreSQL 19.0.
+- The owner deleted the PostgreSQL 18 volume, so the live setup can no longer return to the records from before the move.
 
 ### 2027-01-02 Page not found in the letterhead design
 
