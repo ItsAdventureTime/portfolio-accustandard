@@ -4,20 +4,22 @@ This document describes the technical design, data flow, runtime boundary, and c
 
 ## System overview
 
-The browser loads a static Next.js 16.3 App Router export from the same origin that serves the API. The Go server in `backend/cmd/server` owns both the static files and `/api/v1/*`, and PostgreSQL 18 stores all runtime data. The UI hydrates lists from the API and keeps the same fictional records only as an offline fallback.
+The browser loads a static Next.js 16.3 App Router export from a Cloudflare Worker. Requests to `/api/*` on the same address go through Cloudflare Tunnel to the Go server in `backend/cmd/server`, and PostgreSQL 19 stores all runtime data. The Go image also holds a copy of the site for local use and rollback. The UI hydrates lists from the API and keeps the same fictional records only as an offline fallback.
 
 ```text
 Browser (https://accustandard.delegateops.business)
    |
-   v
+   +-- /*  -> Worker "portfolio-accustandard" (static files)
+   |
+   v /api/* and /health*
 Existing Cloudflare Tunnel -> accustandard-portfolio_app :8080
    |                              |
-   |                              +-- static export from /app/public
+   |                              +-- copy of the site from /app/public
    |                              +-- /healthz
    |                              +-- /api/v1/* (chi/v5 + GORM)
    |                                    |
    |                                    v PostgreSQL :5432
-   |                              accustandard-portfolio_db (postgres:18-alpine)
+   |                              accustandard-portfolio_db (postgres:19-alpine)
    |                              internal accustandard-internal
 ```
 
@@ -52,7 +54,7 @@ The app is one client-side workspace in `src/app/page.tsx` with seven permission
 
 `backend/internal/db/db.go` connects with GORM and runs startup steps in a fixed order:
 
-1. PostgreSQL 18 becomes healthy (`pg_isready` healthcheck in Compose).
+1. PostgreSQL 19 becomes healthy (`pg_isready` healthcheck in Compose).
 2. Schema scripts run in transactions: `003_cleanup_legacy_schema.sql`, `004_reconcile_runtime_columns.sql`, `005_inc02_schema.sql`.
 3. GORM `AutoMigrate` applies the runtime models listed in `runtimeModels()`.
 4. Idempotent seed scripts run in a transaction: `002_seed_data.sql`, then `006_inc02_seed_data.sql`.
@@ -131,7 +133,7 @@ The interface uses the "Company letterhead" system documented in [`DESIGN.md`](.
 
 The demo runs as two containers through OrbStack Compose (`name: accustandard-portfolio`):
 
-- `accustandard-portfolio_db`: `docker.io/library/postgres:18-alpine`, named volume `postgres_data` at `/var/lib/postgresql`, only on the internal `accustandard-internal`.
+- `accustandard-portfolio_db`: `docker.io/library/postgres:19-alpine`, named volume `accustandard-portfolio_postgres_19` at `/var/lib/postgresql`, only on the internal `accustandard-internal`.
 - `accustandard-portfolio_app`: locally built `accustandard-portfolio-app:latest` (`pull_policy: never`), internal port `8080`, no published host ports, joined to `accustandard-internal` and external `cloudflared-network` with alias `accustandard-portfolio-app`, plus OrbStack local HTTPS labels (`dev.orbstack.http-port=8080`, `dev.orbstack.domains=accustandard-portfolio-app.orb.local`).
 
 `scripts/launch-orbstack-demo.sh` handles OrbStack startup, the external tunnel network, the file secret at `~/docker/portfolio/accustandard/secrets/postgres_password.txt` (mode `700` directory and `600` file), image build or archive load, and Compose startup with probes. See [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) for operator steps and Cloudflare Tunnel routing.

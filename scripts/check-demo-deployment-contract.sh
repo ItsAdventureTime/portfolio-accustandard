@@ -26,7 +26,7 @@ services = config["services"]
 assert set(services) == {"db", "app"}, set(services)
 
 expected_images = {
-    "db": "docker.io/library/postgres:18-alpine",
+    "db": "docker.io/library/postgres:19-alpine",
     "app": "accustandard-portfolio-app:latest",
 }
 expected_containers = {
@@ -45,6 +45,9 @@ assert len(db_volumes) == 1, db_volumes
 assert db_volumes[0].get("type") == "volume", db_volumes
 assert db_volumes[0].get("source") == "postgres_data", db_volumes
 assert db_volumes[0].get("target") == "/var/lib/postgresql", db_volumes
+assert config["volumes"]["postgres_data"].get("name") == (
+    "accustandard-portfolio_postgres_19"
+), config["volumes"]
 
 assert set(services["db"]["networks"]) == {"accustandard-internal"}
 assert set(services["app"]["networks"]) == {"accustandard-internal", "cloudflared-network"}

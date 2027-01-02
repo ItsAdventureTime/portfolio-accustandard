@@ -43,6 +43,7 @@ id_ed25519*
 /.agents/
 /.claude/
 /.impeccable/
+/.cloudflare/
 /.serena/
 /GATES.md
 /skills-lock.json

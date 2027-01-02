@@ -17,6 +17,7 @@ release
 secrets
 nope-2027
 might-be-deleted
+.cloudflare
 .deploy-*-release
 .env
 .env.*

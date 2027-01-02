@@ -51,7 +51,7 @@ SECRETS_DIR="${DEPLOY_DIR}/secrets"
 SECRET_FILE="${SECRETS_DIR}/postgres_password.txt"
 COMPOSE_FILE="${DEPLOY_DIR}/compose.yaml"
 APP_IMAGE="accustandard-portfolio-app:latest"
-POSTGRES_IMAGE="docker.io/library/postgres:18-alpine"
+POSTGRES_IMAGE="docker.io/library/postgres:19-alpine"
 COMPOSE_PROJECT="accustandard-portfolio"
 
 if ! command -v orb >/dev/null 2>&1; then

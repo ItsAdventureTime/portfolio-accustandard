@@ -6,7 +6,7 @@ See [`docs/IMPLEMENTATION_STATUS.md`](../../docs/IMPLEMENTATION_STATUS.md) befor
 
 The Go server in `backend/internal/db/db.go` runs startup steps in a fixed order inside the Compose stack:
 
-1. PostgreSQL 18 passes its `pg_isready` healthcheck.
+1. PostgreSQL 19 passes its `pg_isready` healthcheck.
 2. Schema scripts run in transactions: `003_cleanup_legacy_schema.sql`, `004_reconcile_runtime_columns.sql`, `005_inc02_schema.sql`.
 3. GORM `AutoMigrate` applies every model in `runtimeModels()`.
 4. Idempotent seed scripts run in a transaction: `002_seed_data.sql`, then `006_inc02_seed_data.sql`.
@@ -25,4 +25,4 @@ Seed targets use GORM's default pluralized snake_case table names derived from `
 
 `POST /api/v1/demo/reset` uses `TruncateDemoData` and `SeedDemoData` in one transaction to clear all runtime tables listed in `demoTableNames` and reload the canonical seed data. It requires `APP_ENV=demo` and the `Admin` demo role.
 
-Before a production cutover, replace this demo boundary with one versioned PostgreSQL migration chain, a migration ledger, rollback policy, and integration tests against PostgreSQL 18.
+Before a production cutover, replace this demo boundary with one versioned PostgreSQL migration chain, a migration ledger, rollback policy, and integration tests against PostgreSQL 19.

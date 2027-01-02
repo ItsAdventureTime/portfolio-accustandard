@@ -30,7 +30,7 @@ cd backend && go vet ./... && go test ./...
 bash scripts/check-demo-deployment-contract.sh
 ```
 
-One database test needs PostgreSQL 18. It is skipped unless `ACCUSTANDARD_TEST_DATABASE_URL` points to an empty test database. The last script needs Docker Compose.
+One database test needs PostgreSQL 19. It is skipped unless `ACCUSTANDARD_TEST_DATABASE_URL` points to an empty test database. The last script needs Docker Compose.
 
 `npm run build` uses Webpack because that is the export path we have tested. Keep the flag until a build proves that the default works too.
 
@@ -79,4 +79,4 @@ gh api repos/ItsAdventureTime/portfolio-accustandard/git/ref/heads/main --jq '.o
 git rev-parse main
 ```
 
-A forced update or any other rewrite of published history needs the owner's explicit approval. Publishing does not deploy the demo. [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) covers that separately.
+A forced update or any other rewrite of published history needs the owner's explicit approval. Once Workers Builds is connected, a push to `main` that touches the website also deploys it. The API and database containers are always updated by hand. [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) covers both.

@@ -1,18 +1,18 @@
 # AccuStandard Implementation Status
 
 **Last reviewed:** 2027-01-02
-**Status:** The letterhead redesign of every screen, dialog, and printed document is on `main`. It has not been deployed. The live demo at `https://accustandard.delegateops.business` still runs the version from before the redesign.
+**Status:** The letterhead redesign of every screen, dialog, and printed document is on `main`. It has not been deployed. The live demo at `https://accustandard.delegateops.business` still runs the version from before the redesign, on PostgreSQL 18, with the whole site served through the tunnel. The split between Cloudflare Workers and the Mac described below is prepared and tested locally, but not live.
 
 ## Current architecture
 
-- **Public hosting:** `https://accustandard.delegateops.business` through the existing macOS Cloudflare Tunnel (`http://accustandard-portfolio-app:8080` on `cloudflared-network`).
+- **Public hosting:** `https://accustandard.delegateops.business`. The Worker `portfolio-accustandard` serves the static site. `/api/*` and `/health*` go through the existing macOS Cloudflare Tunnel (`http://accustandard-portfolio-app:8080` on `cloudflared-network`).
 - **Local OrbStack HTTPS:** `https://accustandard-portfolio-app.orb.local` and `https://app.accustandard-portfolio.orb.local` via `dev.orbstack.http-port=8080` and `dev.orbstack.domains`, with zero published host ports.
 - **Containers (`name: accustandard-portfolio`):**
-  - `accustandard-portfolio_db`: `docker.io/library/postgres:18-alpine`, named volume `postgres_data` at `/var/lib/postgresql`, isolated on internal `accustandard-internal`.
+  - `accustandard-portfolio_db`: `docker.io/library/postgres:19-alpine`, named volume `accustandard-portfolio_postgres_19` at `/var/lib/postgresql`, isolated on internal `accustandard-internal`.
   - `accustandard-portfolio_app`: locally built `accustandard-portfolio-app:latest` (`pull_policy: never`), unified Go server on internal port `8080`, joined to `accustandard-internal` and external `cloudflared-network` with alias `accustandard-portfolio-app`. No Nginx, Caddy, or extra web server container exists.
-- **Alpine image policy:** `deploy/demo/Dockerfile` uses `docker.io/library/node:lts-alpine` for the frontend build, `docker.io/library/golang:alpine` for the static Go binary, and `docker.io/library/alpine:latest` for runtime. PostgreSQL runs on `docker.io/library/postgres:18-alpine`.
+- **Alpine image policy:** `deploy/demo/Dockerfile` uses `docker.io/library/node:lts-alpine` for the frontend build, `docker.io/library/golang:alpine` for the static Go binary, and `docker.io/library/alpine:latest` for runtime. PostgreSQL runs on `docker.io/library/postgres:19-alpine`. Node.js is the only one of these with an LTS line. The others use the latest stable release.
 - **Secret handling:** `./secrets/postgres_password.txt` (mode `700` directory, `600` file) mounts at `/run/secrets/postgres_password`. Non-secret configuration lives inline in `deploy/demo/compose.yaml` with no `.env` file.
-- **Unified Go server:** `chi/v5` router, GORM against PostgreSQL 18, `http.FileServerFS(os.DirFS(staticDir))` for the Next.js export, explicit HTTP timeouts, baseline security headers, graceful shutdown, `/healthz`, JSON 404 for unknown `/api/*` paths, `no-store` API responses, immutable `/_next/static/*` caching, and `no-cache` HTML.
+- **Unified Go server:** `chi/v5` router, GORM against PostgreSQL 19, `http.FileServerFS(os.DirFS(staticDir))` for the Next.js export, explicit HTTP timeouts, baseline security headers, graceful shutdown, `/healthz`, JSON 404 for unknown `/api/*` paths, `no-store` API responses, immutable `/_next/static/*` caching, and `no-cache` HTML.
 - **Database startup order:** PostgreSQL healthcheck, `003_cleanup_legacy_schema.sql`, `004_reconcile_runtime_columns.sql`, `005_inc02_schema.sql`, GORM `AutoMigrate`, then idempotent `002_seed_data.sql` and `006_inc02_seed_data.sql`.
 - **Frontend:** Next.js 16.3.0 static export (`next build --webpack`), React 19.2, Tailwind CSS v4 CSS-first tokens, Radix UI primitives, and local Archivo variable font (`wght`, `wdth`, including `₱`) loaded through `next/font/local`.
 
@@ -54,6 +54,16 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 - The printed statement separates invoices by age, with 30 days as the limit. The screen uses the due date. Both agree for the sample clients, which all have 30-day terms, and differ when a due date is set to anything else.
 
 ## Validation record
+
+### 2027-01-02 Website on Cloudflare Workers, PostgreSQL 19
+
+- `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm run seed:check`, and the static build: passed on Node.js 24. The image build passed on Node.js 26.
+- `npx cf deploy ./out --dry-run`: passed with 54 files. Nothing was uploaded. A local Workers server returned the expected pages, 404 page, and headers.
+- `gofmt -l`, `go vet ./...`, and `go test ./...`: passed on Go 1.27.5, including the migration test against PostgreSQL 19.0.
+- The app image was built for `linux/arm64` with Alpine 3.25.1. `bash scripts/check-demo-deployment-contract.sh`: passed.
+- Full rehearsal with an earlier image and PostgreSQL 18 in a separate Docker engine: backup, move to the new image and a new PostgreSQL 19 volume, return to the old image and volume with its records intact, and a restore of the backup into an empty database. All passed.
+- PostgreSQL 19 refuses to start on the PostgreSQL 18 volume, so it uses its own volume.
+- Not run: the live containers, the Cloudflare routes, Workers Builds, and the live site. The rehearsal used a readable password file, because Linux applies file ownership differently from OrbStack.
 
 ### 2027-01-02 Repository cleanup
 

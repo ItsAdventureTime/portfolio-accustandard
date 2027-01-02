@@ -42,9 +42,9 @@ The deployment files leave the Board limits empty. New purchase orders and payme
 | Part | Built with |
 | :--- | :--- |
 | Frontend | Next.js 16 static export, React 19, TypeScript, Tailwind CSS v4, Radix UI |
-| Backend | Go with `chi` and GORM; one binary serves the site and the API |
-| Database | PostgreSQL 18 |
-| Runtime | Two Alpine containers with Docker Compose on OrbStack, published through Cloudflare Tunnel |
+| Backend | Go with `chi` and GORM; one binary serves the API and keeps a fallback copy of the site |
+| Database | PostgreSQL 19 |
+| Runtime | Cloudflare Workers for the site. Two Alpine containers with Docker Compose on OrbStack for the API and database, published through Cloudflare Tunnel |
 
 The browser, the API, and the static files share one address. If the API cannot be reached, the app shows the same fictional records and says that changes stay in the browser until you reload.
 
@@ -93,6 +93,7 @@ src/components/   Screens, dialogs, navigation, and printed documents
 src/lib/          Sample data, API client, permissions, and workflow wording
 backend/          Go server, handlers, models, and SQL startup scripts
 deploy/demo/      Dockerfile and Compose file
+public/           Headers for the site on Cloudflare Workers
 scripts/          Seed generator, deployment check, and OrbStack launcher
 docs/             Guides and screenshots
 ```

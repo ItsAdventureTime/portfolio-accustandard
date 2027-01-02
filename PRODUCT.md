@@ -31,7 +31,7 @@ The dashboard embeds segregation of duties and COSO approval stages directly in 
 
 ## Operating Context
 
-Staff use desktop and mobile browsers in warehouse, sales, purchasing, and finance workflows. Documents are reviewed in modal inspectors and print-ready templates for quotations and statements of account. Approvals, inventory, receiving, quotations, client acceptance, ROI calculations, vendor invoices and three-way match, SOA rows, RFPs, audit events, demo reset, and the QBO queue are backed by the Go API and PostgreSQL 18 when connected; the same fictional records appear only when the API is offline, with a note that changes stay in the browser until reload. The product is evaluated as a portfolio piece on the public demo target `https://accustandard.delegateops.business`. All people, clients, suppliers, banks, document numbers, amounts, and addresses are synthetic.
+Staff use desktop and mobile browsers in warehouse, sales, purchasing, and finance workflows. Documents are reviewed in modal inspectors and print-ready templates for quotations and statements of account. Approvals, inventory, receiving, quotations, client acceptance, ROI calculations, vendor invoices and three-way match, SOA rows, RFPs, audit events, demo reset, and the QBO queue are backed by the Go API and PostgreSQL 19 when connected; the same fictional records appear only when the API is offline, with a note that changes stay in the browser until reload. The product is evaluated as a portfolio piece on the public demo target `https://accustandard.delegateops.business`. All people, clients, suppliers, banks, document numbers, amounts, and addresses are synthetic.
 
 ## Capabilities and Constraints
 
@@ -39,7 +39,7 @@ Staff use desktop and mobile browsers in warehouse, sales, purchasing, and finan
 - Shared actions include role switching for the demo simulation, search across documents, products, and clients, barcode scanner and barcode list, exports, print previews, a check for opening stock files, the QuickBooks export list, notifications, and API connectivity status.
 - The API accepts a valid `X-Demo-Role` only while `APP_ENV=demo`; there is no real login or server-side session. UI permission filtering is not a security boundary.
 - The QBO queue is a demo stub, not a live QuickBooks Online connection. Local preview fallback applies only when the API is offline.
-- Stack constraints: Next.js 16 static export, React 19, Tailwind CSS v4 CSS-first tokens, Radix primitives, a unified Go server serving static files and `/api/v1`, and a two-container OrbStack Compose contract with PostgreSQL 18. Fonts are local and vendored; there are no Google Fonts requests.
+- Stack constraints: Next.js 16 static export, React 19, Tailwind CSS v4 CSS-first tokens, Radix primitives, a static site on Cloudflare Workers, a Go server for `/api/v1`, and a two-container OrbStack Compose contract with PostgreSQL 19. Fonts are local and vendored; there are no Google Fonts requests.
 - Location and privacy constraints: keep `Philippines`; remove cities, provinces, streets, buildings, ZIP codes, real PII, real client names, real amounts, and real company identifiers (no tax number, phone number, email, or address). No raster logo or JPEG photos. The PNG files in `docs/images/` are screenshots of the app with fictional data.
 
 ## Brand Commitments

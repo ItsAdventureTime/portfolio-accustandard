@@ -1,6 +1,6 @@
 # Deployment guide
 
-This guide explains how to build, start, verify, and troubleshoot the two-container portfolio demo on macOS OrbStack behind an existing Cloudflare Tunnel (`https://accustandard.delegateops.business`).
+This guide explains how to run the portfolio demo at `https://accustandard.delegateops.business`. Cloudflare Workers serves the website. The API and the database run in two containers on macOS OrbStack, behind an existing Cloudflare Tunnel.
 
 OrbStack registers itself as the default Docker context on macOS, so plain `docker` and `docker compose` commands work directly without `--context` flags. The stack uses synthetic seed data, keeps the database password in a local secret file outside Git, publishes no host ports, and runs a single unified Go binary with no Nginx, Caddy, or extra web server container.
 
@@ -10,7 +10,7 @@ Use the right address for the environment you are testing from:
 
 | Where you are | URL to use | Why |
 | :--- | :--- | :--- |
-| Public internet (browser or `curl`) | `https://accustandard.delegateops.business` | Routed through Cloudflare Edge and your existing tunnel |
+| Public internet (browser or `curl`) | `https://accustandard.delegateops.business` | The Worker answers, except for `/api/*` and `/health*`, which go through your existing tunnel |
 | Your Mac browser (local OrbStack) | `https://accustandard-portfolio-app.orb.local` or `https://app.accustandard-portfolio.orb.local` | OrbStack's built-in local HTTPS domain (configured via `dev.orbstack.http-port=8080` and `dev.orbstack.domains`) |
 | Cloudflare Zero Trust Tunnel config | `http://accustandard-portfolio-app:8080` | Docker-internal hostname on `cloudflared-network`; only containers on that network can resolve it, and port `80` is not open |
 
@@ -21,26 +21,27 @@ Internet
    │
    ▼ HTTPS
 Cloudflare Edge (accustandard.delegateops.business)
+   ├── /*                  Worker "portfolio-accustandard" (static files, built from GitHub)
    │
-   ▼ Cloudflare Tunnel
+   ▼ /api/* and /health*   Cloudflare Tunnel
 Existing cloudflared container (cloudflared-network)
    │
    ▼ HTTP :8080 (alias: accustandard-portfolio-app)
-accustandard-portfolio_app (Go static + API server on alpine:latest)
+accustandard-portfolio_app (Go API on alpine:latest, with a fallback copy of the site)
    │  [Networks: cloudflared-network + accustandard-internal]
    │
    ▼ PostgreSQL :5432 (Network: accustandard-internal)
-accustandard-portfolio_db (postgres:18-alpine)
+accustandard-portfolio_db (postgres:19-alpine)
    │  [Network: accustandard-internal (internal: true)]
    ▼
-Named volume: postgres_data (/var/lib/postgresql)
+Named volume: accustandard-portfolio_postgres_19 (/var/lib/postgresql)
 ```
 
 ### Runtime boundaries
 
-The stack has two containers. `accustandard-portfolio_app` serves the exported site at `/`, the API at `/api/v1/*`, and the health check at `/healthz`, all on port `8080`. No Nginx, Caddy, Apache, or Node server sits in front of it.
+The stack has two containers. `accustandard-portfolio_app` keeps a copy of the exported site at `/` for local use and rollback, the API at `/api/v1/*`, and the health check at `/healthz`, all on port `8080`. No Nginx, Caddy, Apache, or Node server sits in front of it.
 
-Every stage uses an Alpine image. `deploy/demo/Dockerfile` builds the frontend on `node:lts-alpine`, compiles the Go binary on `golang:alpine`, and runs it on `alpine:latest`. The database runs on `postgres:18-alpine`.
+Every stage uses an Alpine image. `deploy/demo/Dockerfile` builds the frontend on `node:lts-alpine`, compiles the Go binary on `golang:alpine`, and runs it on `alpine:latest`. The database runs on `postgres:19-alpine`.
 
 Only `app` joins `cloudflared-network`, where its alias is `accustandard-portfolio-app`. The database stays on `accustandard-internal`, which has no route outside. Neither container publishes a host port.
 
@@ -68,7 +69,7 @@ File location in the repository: [`deploy/demo/compose.yaml`](../deploy/demo/com
 
 Two optional variables on `app` decide when the Board Chairman must approve. `BOARD_PO_THRESHOLD` covers purchase orders and `BOARD_RFP_THRESHOLD` covers payment requests. Each takes an amount in pesos, and amounts at or above it go to the Board. `compose.yaml` sets neither, so in this stack the General Manager gives the last approval.
 
-The `postgres_data` volume mounts at `/var/lib/postgresql`, which matches the PostgreSQL 18+ official Docker image data layout (`/var/lib/postgresql/18/docker`).
+The volume mounts at `/var/lib/postgresql`, which matches the data layout of the official image since PostgreSQL 18 (`/var/lib/postgresql/19/docker`). Its name, `accustandard-portfolio_postgres_19`, contains the major version on purpose. The image refuses to start on a volume that holds data from another major version, so a move to PostgreSQL 20 needs a new volume name and a restore from a backup.
 
 ## Option A: Manual step-by-step launch
 
@@ -106,7 +107,7 @@ cd deploy/demo
 docker compose pull && docker compose up -d --force-recreate
 ```
 
-`docker compose pull` skips `accustandard-portfolio-app:latest` (`pull_policy: never`) and pulls `docker.io/library/postgres:18-alpine`. Both containers start with healthchecks and no published host ports.
+`docker compose pull` skips `accustandard-portfolio-app:latest` (`pull_policy: never`) and pulls `docker.io/library/postgres:19-alpine`. Both containers start with healthchecks and no published host ports.
 
 ## Option B: One-shot launcher script
 
@@ -116,7 +117,7 @@ From the repository root:
 scripts/launch-orbstack-demo.sh
 ```
 
-The script starts OrbStack if stopped, creates `cloudflared-network` if missing, removes retired containers if present, creates or keeps `~/docker/portfolio/accustandard/secrets/postgres_password.txt` (`700`/`600`), copies `deploy/demo/compose.yaml` to `~/docker/portfolio/accustandard/compose.yaml`, pulls PostgreSQL 18, builds `accustandard-portfolio-app:latest`, runs `docker compose up -d --wait --wait-timeout 90 --pull never --remove-orphans`, and checks `/healthz` and `/api/v1/readiness`.
+The script starts OrbStack if stopped, creates `cloudflared-network` if missing, removes retired containers if present, creates or keeps `~/docker/portfolio/accustandard/secrets/postgres_password.txt` (`700`/`600`), copies `deploy/demo/compose.yaml` to `~/docker/portfolio/accustandard/compose.yaml`, pulls PostgreSQL 19, builds `accustandard-portfolio-app:latest`, runs `docker compose up -d --wait --wait-timeout 90 --pull never --remove-orphans`, and checks `/healthz` and `/api/v1/readiness`.
 
 Optional flags:
 
@@ -129,6 +130,46 @@ scripts/launch-orbstack-demo.sh --from-tar /path/to/accustandard-portfolio-app.t
 ```
 
 Use `--reset-db` only when you intend to wipe the demo database volume.
+
+## Website on Cloudflare Workers
+
+The Worker serves static files only and has no code. `cloudflare.config.ts` holds its name, page rules, and route. `public/_headers` holds the security and cache headers. Workers Builds watches `main` on GitHub, builds the site, and deploys it, so **a push to `main` that touches the website changes the live site**.
+
+### Routes
+
+Create the two routes without a Worker first. Without them, the Worker answers API calls with an error and the site falls back to its offline records.
+
+| Route | Worker | Created in |
+| :--- | :--- | :--- |
+| `accustandard.delegateops.business/api/*` | None | Cloudflare dashboard, domain `delegateops.business`, **Workers Routes** |
+| `accustandard.delegateops.business/health*` | None | Same place |
+| `accustandard.delegateops.business/*` | `portfolio-accustandard` | `cloudflare.config.ts`, on each deployment |
+
+Keep the API on `/api`. A name such as `api.accustandard.delegateops.business` is two levels below the domain, which [Cloudflare's free certificate does not cover](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/limitations/), and it would also need cross-origin rules.
+
+### Workers Builds settings
+
+In **Workers & Pages**, choose **Create application**, then **GitHub**, and select this repository.
+
+| Setting | Value |
+| :--- | :--- |
+| Project or Worker name | `portfolio-accustandard` (it must match `cloudflare.config.ts`) |
+| Production branch | `main` |
+| Build command | `npm run build:demo` |
+| Deploy command | `npx cf deploy ./out` |
+| Root directory | Empty, or `/` |
+| Preview builds | Off |
+| Build watch paths, include | `src/*`, `public/*`, `package.json`, `package-lock.json`, `next.config.ts`, `postcss.config.mjs`, `tsconfig.json`, `cloudflare.config.ts` |
+
+Test the configuration without signing in or uploading anything:
+
+```bash
+npm run build:demo && npx cf deploy ./out --dry-run
+```
+
+### Release order and rollback
+
+If a change touches both the API and the website, update the containers before you push. To undo a website release, open the Worker's **Deployments** and roll back to the earlier version. To take the Worker out completely, turn off or disconnect Workers Builds, then delete the `accustandard.delegateops.business/*` route. The tunnel then serves the copy of the site inside the app image.
 
 ## Cloudflare Tunnel setup
 
@@ -245,4 +286,7 @@ Admin users can reset the dataset inside the app or by calling `POST /api/v1/dem
 - [OrbStack Custom Domains and Local HTTPS](https://docs.orbstack.dev/docker/domains)
 - [Cloudflare Tunnel Routing](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/)
 - [PostgreSQL Official Docker Image](https://hub.docker.com/_/postgres)
+- [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
+- [Workers Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)
+- [Headers for static files on Workers](https://developers.cloudflare.com/workers/static-assets/headers/)
 - [Next.js Static Exports](https://nextjs.org/docs/app/guides/static-exports)
