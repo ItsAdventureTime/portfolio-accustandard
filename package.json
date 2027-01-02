@@ -1,6 +1,13 @@
 {
   "name": "portfolio-accustandard",
   "version": "1.0.0",
+  "description": "Portfolio demo of a medical supply ERP with approval controls: Next.js, Go, and PostgreSQL.",
+  "homepage": "https://accustandard.delegateops.business",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ItsAdventureTime/portfolio-accustandard.git"
+  },
+  "license": "UNLICENSED",
   "private": true,
   "allowScripts": {
     "unrs-resolver": true
@@ -12,7 +19,6 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "build:demo": "ACCUSTANDARD_BASE_PATH= next build --webpack",
-    "start": "next start",
     "lint": "eslint .",
     "seed:sql": "node --experimental-strip-types scripts/generate-demo-seed.mjs",
     "seed:check": "node --experimental-strip-types scripts/generate-demo-seed.mjs --check"

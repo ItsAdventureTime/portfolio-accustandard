@@ -37,7 +37,6 @@
   ],
   "exclude": [
     "node_modules",
-    "not-needed-2027",
-    "not-needed-anymore-swear"
+    "nope-2027"
   ]
 }

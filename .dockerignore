@@ -1,11 +1,12 @@
 .git
 .agents
+.claude
 .impeccable
 .serena
 .npm
 .vscode
 .idea
-docs/agent
+docs
 GATES.md
 skills-lock.json
 .next
@@ -14,9 +15,7 @@ node_modules
 coverage
 release
 secrets
-not-needed-2027
-not-needed-anymore-swear
-to-review-and-delete
+nope-2027
 .deploy-*-release
 .env
 .env.*
