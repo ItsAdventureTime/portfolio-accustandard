@@ -59,6 +59,7 @@ File location in the repository: [`deploy/demo/compose.yaml`](../deploy/demo/com
 | `db` | `POSTGRES_USER` | `accustandard_demo` | Database user |
 | `db` | `POSTGRES_PASSWORD_FILE` | `/run/secrets/postgres_password` | Reads password from the mounted secret |
 | `app` | `APP_ENV` | `demo` | Enables `X-Demo-Role` evaluation |
+| `app` | `DEMO_RESET_AFTER` | `1h` | Time without changes before the sample data resets itself. `0` turns this off. Without the variable, the server uses `1h` |
 | `app` | `ACCUSTANDARD_BASE_PATH` | `""` | Serves the app at `/` |
 | `app` | `STATIC_DIR` | `/app/public` | Path to exported Next.js files |
 | `app` | `CORS_ALLOWED_ORIGINS` | `https://accustandard.delegateops.business` | Allowed browser origin |
@@ -265,7 +266,7 @@ Do not add `-v` unless you want to erase the `postgres_data` volume and reseed f
 
 ### Reset demo data
 
-Admin users can reset the dataset inside the app or by calling `POST /api/v1/demo/reset` with `X-Demo-Role: Admin`. The handler truncates all runtime tables and reloads the canonical seed scripts in one transaction. The seed scripts are part of the app image, so load the new image first when the sample data has changed. Starting a new image does not replace existing records.
+The sample data resets by itself an hour after the last change. Any role can reset it sooner with **Reset sample data** in the app, or by calling `POST /api/v1/demo/reset` with a valid `X-Demo-Role`. The handler truncates all runtime tables and reloads the canonical seed scripts in one transaction. The seed scripts are part of the app image, so load the new image first when the sample data has changed. Starting a new image does not replace existing records.
 
 ### Update PostgreSQL
 

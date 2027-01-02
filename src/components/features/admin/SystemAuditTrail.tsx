@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { DialogFrame, StepForm } from '@/components/common/DialogFrame';
 import { FactList, Field } from '@/components/common/Field';
 import { FilterBar, FilterSelect, PageHeader, RecordTable, ViewSwitch, type RecordColumn } from '@/components/common/RecordTable';
@@ -22,10 +21,9 @@ export interface DemoUser {
 interface SystemAuditTrailProps {
   auditLogs: any[];
   viewAsRole: Role;
-  isLive: boolean;
   onSaveUser: (user: DemoUser, isNew: boolean) => void;
   onOpenStartupImportModal: () => void;
-  onResetDemoData: () => Promise<boolean>;
+  onOpenReset: () => void;
 }
 
 const roleLabel = (role: string) => ROLE_OPTIONS.find((option) => option.value === role)?.label ?? role;
@@ -67,10 +65,9 @@ function UserForm({ user, onClose, onSave }: { user: DemoUser | null; onClose: (
 export const SystemAuditTrail: React.FC<SystemAuditTrailProps> = ({
   auditLogs,
   viewAsRole,
-  isLive,
   onSaveUser,
   onOpenStartupImportModal,
-  onResetDemoData,
+  onOpenReset,
 }) => {
   const [view, setView] = useUrlChoice<'log' | 'users'>('tab', 'log', ['log', 'users']);
   const [searchText, setSearchText] = useSearchText();
@@ -82,7 +79,6 @@ export const SystemAuditTrail: React.FC<SystemAuditTrailProps> = ({
   const [users, setUsers] = useState<DemoUser[]>(DEMO_USERS);
   const [editing, setEditing] = useState<DemoUser | null>(null);
   const [isUserOpen, setIsUserOpen] = useState(false);
-  const [isResetOpen, setIsResetOpen] = useState(false);
 
   const canEdit = canManageUsers(viewAsRole);
   const query = searchText.trim().toLowerCase();
@@ -118,9 +114,7 @@ export const SystemAuditTrail: React.FC<SystemAuditTrailProps> = ({
         {canUseOperation(viewAsRole, 'import') && (
           <button type="button" className="lh-btn-secondary" onClick={onOpenStartupImportModal}>Check an import file</button>
         )}
-        {(viewAsRole === 'Admin' || !isLive) && (
-          <button type="button" className="lh-btn-secondary" onClick={() => setIsResetOpen(true)}>Reset sample data</button>
-        )}
+        <button type="button" className="lh-btn-secondary" onClick={onOpenReset}>Reset sample data</button>
         {view === 'users' && canEdit && (
           <button type="button" className="lh-btn-primary" onClick={() => openUser(null)}>Add user</button>
         )}
@@ -188,19 +182,6 @@ export const SystemAuditTrail: React.FC<SystemAuditTrailProps> = ({
       >
         <UserForm user={editing} onClose={() => setIsUserOpen(false)} onSave={saveUser} />
       </DialogFrame>
-
-      <ConfirmDialog
-        isOpen={isResetOpen}
-        onClose={() => setIsResetOpen(false)}
-        title="Reset sample data?"
-        intro="Every record goes back to the original sample data. Anything added or changed since then is removed."
-        confirmLabel="Reset sample data"
-        onConfirm={async () => {
-          const wasReset = await onResetDemoData();
-          if (wasReset) setUsers(DEMO_USERS);
-          return wasReset;
-        }}
-      />
     </div>
   );
 };

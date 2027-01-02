@@ -32,6 +32,7 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: demo
+      DEMO_RESET_AFTER: 1h
       ACCUSTANDARD_BASE_PATH: ""
       STATIC_DIR: /app/public
       CORS_ALLOWED_ORIGINS: https://accustandard.delegateops.business

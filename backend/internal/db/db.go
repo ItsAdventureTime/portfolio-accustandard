@@ -21,6 +21,7 @@ var (
 		"migrations/003_cleanup_legacy_schema.sql",
 		"migrations/004_reconcile_runtime_columns.sql",
 		"migrations/005_inc02_schema.sql",
+		"migrations/007_demo_state.sql",
 	}
 	demoSeedScripts = []string{
 		"migrations/002_seed_data.sql",

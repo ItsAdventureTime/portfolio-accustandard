@@ -3,6 +3,8 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { AccustandardLogo } from '@/components/brand/AccustandardLogo';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { DemoNotice } from '@/components/common/DemoNotice';
 import { NotificationCenter, useNotificationQueue } from '@/components/common/NotificationCenter';
 import { StartupImportModal } from '@/components/features/admin/StartupImportModal';
 import { SystemAuditTrail } from '@/components/features/admin/SystemAuditTrail';
@@ -50,7 +52,7 @@ import { useWorkspace } from '@/lib/useWorkspace';
 
 type DialogName =
   | 'acceptance' | 'barcodes' | 'export' | 'importCheck' | 'install' | 'menu' | 'match' | 'payment' | 'print'
-  | 'purchaseOrder' | 'qbo' | 'quotation' | 'receiving' | 'roi' | 'scanner' | 'search' | 'stock' | 'vendorInvoice';
+  | 'purchaseOrder' | 'qbo' | 'quotation' | 'receiving' | 'reset' | 'roi' | 'scanner' | 'search' | 'stock' | 'vendorInvoice';
 
 interface ExportRequest {
   title: string;
@@ -92,7 +94,7 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
   const [role, setRole] = useState<Role>(DEFAULT_ROLE);
   const { notifications, notify, dismiss } = useNotificationQueue();
   const workspace = useWorkspace(role, notify);
-  const { records, connection } = workspace;
+  const { records, connection, demoStatus } = workspace;
   const isLive = connection === 'live';
   const isLoading = connection === 'loading';
   const shownAddressRef = useRef<string | null>(null);
@@ -275,6 +277,7 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
     onOpenStartupImport: () => open('importCheck'),
     onOpenQBOQueue: () => open('qbo'),
     onOpenProductManager: () => open('barcodes'),
+    onOpenReset: () => open('reset'),
   };
 
   return (
@@ -313,6 +316,10 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
             <p className="mb-5 border border-line bg-canvas-tint px-4 py-2.5 text-sm text-ink">
               <strong className="font-semibold">Sample data.</strong> The server is not connected, so your changes stay in this browser until you reload.
             </p>
+          )}
+
+          {isLive && demoStatus && (demoStatus.changed || activeView === 'overview') && (
+            <DemoNotice status={demoStatus} onReset={() => open('reset')} />
           )}
 
           <div key={`${activeView}-${visit}`} className="lh-view" data-moved={hasMoved}>
@@ -402,10 +409,9 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
               <SystemAuditTrail
                 auditLogs={records.auditLogs}
                 viewAsRole={role}
-                isLive={isLive}
                 onSaveUser={workspace.saveUser}
                 onOpenStartupImportModal={() => open('importCheck')}
-                onResetDemoData={workspace.resetSampleData}
+                onOpenReset={() => open('reset')}
               />
             )}
           </div>
@@ -496,6 +502,19 @@ function WorkspaceContent({ onScreenTitleChange }: { onScreenTitleChange: (title
         {printRequest.content}
       </DocumentPrintModal>
       <PWAInstallModal isOpen={dialog === 'install'} onClose={close} />
+      <ConfirmDialog
+        isOpen={dialog === 'reset'}
+        onClose={close}
+        title="Reset sample data?"
+        intro={`Every record goes back to the original sample data.${isLive ? ' This also removes the changes of other visitors.' : ''}`}
+        confirmLabel="Reset sample data"
+        onConfirm={async () => {
+          const wasReset = await workspace.resetSampleData();
+          // Opens the screen again, so lists and forms do not keep removed records.
+          if (wasReset) setVisit((count) => count + 1);
+          return wasReset;
+        }}
+      />
     </div>
   );
 }

@@ -76,9 +76,13 @@ The Go API provides the full demo workflow surface:
 - Purchase orders: `GET` and `POST /api/v1/purchase-orders`.
 - RFPs: `GET` and `POST /api/v1/rfps`, `POST /api/v1/rfps/{id}/release`.
 - QBO queue: `GET /api/v1/qbo-queue`, `POST /api/v1/qbo-queue/{id}/sync`.
-- Audit and demo: `GET /api/v1/audit-logs`, `POST /api/v1/demo/reset`.
+- Audit and demo: `GET /api/v1/audit-logs`, `GET /api/v1/demo/status`, `POST /api/v1/demo/reset`.
 
-Protected routes require `APP_ENV=demo` and a valid `X-Demo-Role` header from the seven allowed roles. Outside demo mode they return `503` and fail closed. Approval handlers read the simulated actor from request context instead of a caller-supplied JSON role. The route layer also checks allowed roles per operation, such as `Admin` for demo reset, `Warehouse`/`Admin`/`General Manager` for stock entry, and `Bookkeeper`/`Admin`/`General Manager` for vendor invoice and SOA mutations. CORS allows `https://accustandard.delegateops.business` and does not share credentials. This header is a demo boundary, not authentication.
+Protected routes require `APP_ENV=demo` and a valid `X-Demo-Role` header from the seven allowed roles. Outside demo mode they return `503` and fail closed. Approval handlers read the simulated actor from request context instead of a caller-supplied JSON role. The route layer also checks allowed roles per operation, such as `Warehouse`/`Admin`/`General Manager` for stock entry, and `Bookkeeper`/`Admin`/`General Manager` for vendor invoice and SOA mutations. CORS allows `https://accustandard.delegateops.business` and does not share credentials. This header is a demo boundary, not authentication.
+
+### Demo reset
+
+Every change that succeeds writes the current time to the single row of the `demo_state` table. Once a minute, the Go server checks that time. If the last change is at least `DEMO_RESET_AFTER` old (`1h` by default), one transaction clears the runtime tables, loads the seed scripts, and adds an audit entry by `System`. The time is in PostgreSQL, so a server restart does not lose it. Any demo role can run the same reset at once. `GET /api/v1/demo/status` returns `changed` and `resetsAt`, which the app shows above each screen.
 
 ## COSO internal control architecture
 

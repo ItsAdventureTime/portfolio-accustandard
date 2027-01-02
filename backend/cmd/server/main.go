@@ -43,6 +43,14 @@ func main() {
 		log.Fatalf("! Database init failed: %v", err)
 	}
 
+	resetAfter, err := handlers.DemoResetAfter()
+	if err != nil {
+		log.Fatal(err)
+	}
+	resetCtx, stopReset := context.WithCancel(context.Background())
+	defer stopReset()
+	go handlers.RunAutomaticDemoReset(resetCtx, resetAfter)
+
 	staticDir := strings.TrimSpace(os.Getenv("STATIC_DIR"))
 	if staticDir == "" {
 		staticDir = defaultStaticDir
@@ -77,6 +85,7 @@ func main() {
 		}
 	case sig := <-stop:
 		log.Printf("==> Received %s, shutting down...", sig)
+		stopReset()
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := server.Shutdown(ctx); err != nil {

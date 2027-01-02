@@ -8,6 +8,7 @@ import {
   Download,
   Menu,
   Plus,
+  RotateCcw,
   ScanLine,
   Search,
   Smartphone,
@@ -35,6 +36,7 @@ interface HeaderProps {
   onOpenStartupImport: () => void;
   onOpenQBOQueue: () => void;
   onOpenProductManager: () => void;
+  onOpenReset: () => void;
   qboQueueCount: number;
 }
 
@@ -51,6 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenStartupImport,
   onOpenQBOQueue,
   onOpenProductManager,
+  onOpenReset,
   qboQueueCount,
 }) => {
   const [isToolsOpen, setIsToolsOpen] = React.useState(false);
@@ -75,6 +78,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'barcode-manager', label: 'Barcode list', visible: canUseOperation(viewAsRole, 'barcode'), icon: Barcode, onSelect: onOpenProductManager },
     { id: 'barcode-scanner', label: 'Scan barcode', visible: canUseOperation(viewAsRole, 'scanner'), icon: ScanLine, onSelect: onOpenScanner },
     { id: 'install-app', label: 'Install app', visible: canUseOperation(viewAsRole, 'pwa'), icon: Smartphone, onSelect: onOpenPWAInstall },
+    { id: 'reset', label: 'Reset sample data', visible: true, icon: RotateCcw, onSelect: onOpenReset },
   ].filter((item) => item.visible);
 
   const closeToolsMenu = React.useCallback((restoreFocus = true) => {

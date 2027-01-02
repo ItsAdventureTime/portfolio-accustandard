@@ -127,7 +127,6 @@ func TestNewMutationHandlersEnforceRBAC(t *testing.T) {
 		role       string
 		wantStatus int
 	}{
-		{"reset denies General Manager", ResetDemoData, "POST", "/api/v1/demo/reset", "", "General Manager", http.StatusForbidden},
 		{"quotation create denies Warehouse", CreateQuotation, "POST", "/api/v1/quotations", "{}", "Warehouse", http.StatusForbidden},
 		{"quotation accept denies Bookkeeper", AcceptQuotation, "POST", "/api/v1/quotations/QTN-1/accept", "{}", "Bookkeeper", http.StatusForbidden},
 		{"ROI denies Warehouse", CalculateROI, "POST", "/api/v1/roi/calculate", "{}", "Warehouse", http.StatusForbidden},

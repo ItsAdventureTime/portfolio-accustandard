@@ -65,6 +65,8 @@ const SAMPLE_RECORDS: WorkspaceRecords = {
 
 const LIST_NAMES = Object.keys(LOADERS) as ListName[];
 const CONNECT_TIMEOUT_MS = 4000;
+/** The server checks once a minute, so the app looks a little later than the announced time. */
+const RESET_CHECK_DELAY_MS = 75_000;
 const NO_ANSWER = 'The server did not answer. Check your connection and try again.';
 const roundMoney = (value: number) => Math.round(value * 100) / 100;
 
@@ -90,6 +92,7 @@ interface SaveOptions {
 export function useWorkspace(role: Role, notify: (input: NotificationInput) => void) {
   const [records, setRecords] = useState<WorkspaceRecords>(SAMPLE_RECORDS);
   const [connection, setConnection] = useState<ConnectionState>('loading');
+  const [demoStatus, setDemoStatus] = useState<api.DemoStatus | null>(null);
   const sequenceRef = useRef(0);
   const isLive = connection === 'live';
 
@@ -116,12 +119,14 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
     const [readiness, ...lists] = answer ?? [];
     if (readiness?.status !== 'ready') {
       setRecords(SAMPLE_RECORDS);
+      setDemoStatus(null);
       setConnection('offline');
       return;
     }
     // Never mix sample records with real ones: a list that failed to load stays empty.
     setRecords(Object.fromEntries(LIST_NAMES.map((name, index) => [name, Array.isArray(lists[index]) ? lists[index] : []])) as WorkspaceRecords);
     setConnection('live');
+    setDemoStatus(await api.getDemoStatus());
     if (lists.some((list) => !Array.isArray(list))) {
       notify({ severity: 'warning', title: 'Some records did not load', message: 'Reload the page to try again.' });
     }
@@ -131,12 +136,27 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
     void connect();
   }, [connect]);
 
-  const refreshLists = async (names: readonly ListName[]) => {
+  const refreshLists = useCallback(async (names: readonly ListName[]) => {
     const lists = await Promise.all(names.map((name) => LOADERS[name]()));
     lists.forEach((list, index) => {
       if (Array.isArray(list)) change(names[index], () => list);
     });
-  };
+  }, [change]);
+
+  // Shows the original records again after the server has reset them.
+  useEffect(() => {
+    if (!demoStatus?.resetsAt) return undefined;
+    const wait = Math.max(new Date(demoStatus.resetsAt).getTime() - Date.now(), 0) + RESET_CHECK_DELAY_MS;
+    const timer = setTimeout(async () => {
+      const next = await api.getDemoStatus();
+      // Without an answer, a copy of the old status starts the wait again.
+      setDemoStatus(next ?? { ...demoStatus });
+      if (!next || next.changed) return;
+      await refreshLists(LIST_NAMES);
+      notify({ severity: 'info', title: 'Sample data reset', message: 'Nobody changed anything for a while, so every record is back to the original sample data.' });
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [demoStatus, notify, refreshLists]);
 
   const save = async ({ live, offline, refresh, title, message, failure, log }: SaveOptions): Promise<boolean> => {
     if (connection === 'loading') {
@@ -150,7 +170,8 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
         notify({ severity: 'error', title: failure, message: describeError(error) });
         return false;
       }
-      await refreshLists([...refresh, 'auditLogs']);
+      const [status] = await Promise.all([api.getDemoStatus(), refreshLists([...refresh, 'auditLogs'])]);
+      if (status) setDemoStatus(status);
     } else {
       offline();
       addLog(log);
@@ -590,6 +611,7 @@ export function useWorkspace(role: Role, notify: (input: NotificationInput) => v
   return {
     records,
     connection,
+    demoStatus,
     acceptQuotation,
     addStock,
     allocateCheck,

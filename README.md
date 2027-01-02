@@ -21,7 +21,7 @@ The live demo is deployed by hand, so it can be older than the code on `main`.
 | Purchase orders and receiving | Create orders, record deliveries, and match vendor invoices |
 | Statements | Track open invoices, apply checks, and print a statement of account |
 | Payment requests | Request, approve, and release payments that have no purchase order |
-| Users and audit log | Review recorded actions and reset the sample data |
+| Users and audit log | Review recorded actions |
 
 The approval rules follow COSO ideas about separating duties:
 
@@ -71,13 +71,17 @@ scripts/launch-orbstack-demo.sh
 
 Then open `https://accustandard-portfolio-app.orb.local`. The [deployment guide](docs/DEPLOYMENT_GUIDE.md) has the manual steps, the Cloudflare Tunnel setup, and help with common errors.
 
+## Changes and resets
+
+You can change anything in the demo. Changes are saved on the server, and every visitor sees them, so enter made-up details only. The sample data resets by itself an hour after the last change. Any role can reset it sooner with **Reset sample data** under **More tools**.
+
 ## Demo roles
 
 Choose a role at the top right of the app. The menu, the actions, and the approval queue change with it.
 
 | Role | Main tasks |
 | :--- | :--- |
-| Admin | Full access, including the sample data reset |
+| Admin | Full access |
 | Board Chairman | Approves amounts above the Board limit |
 | General Manager | Approves quotations, purchase orders, and payment requests |
 | Bookkeeper | Reviews purchase orders, matches vendor invoices, and keeps statements |

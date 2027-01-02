@@ -26,11 +26,11 @@ Run these before you commit:
 
 ```bash
 npm run lint && npx tsc --noEmit && npm run seed:check && npm run build
-cd backend && go vet ./... && go test ./...
+cd backend && go vet ./... && go test -p 1 ./...
 bash scripts/check-demo-deployment-contract.sh
 ```
 
-One database test needs PostgreSQL 19. It is skipped unless `ACCUSTANDARD_TEST_DATABASE_URL` points to an empty test database. The last script needs Docker Compose.
+Two database tests need PostgreSQL 19. They are skipped unless `ACCUSTANDARD_TEST_DATABASE_URL` points to an empty test database. They share it, so `-p 1` runs the packages one after the other. The last script needs Docker Compose.
 
 `npm run build` uses Webpack because that is the export path we have tested. Keep the flag until a build proves that the default works too.
 

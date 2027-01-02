@@ -14,6 +14,7 @@ import {
   QrCode,
   ChevronDown,
   Plus,
+  RotateCcw,
   Wrench,
 } from 'lucide-react';
 import { AccustandardLogo } from '@/components/brand/AccustandardLogo';
@@ -46,6 +47,7 @@ interface MobileNavDrawerProps {
   onOpenQBOQueue: () => void;
   onOpenProductManager: () => void;
   onOpenCreateNew: () => void;
+  onOpenReset: () => void;
   roleScopedData: RoleScopedDashboardData;
   purchaseOrders: readonly PurchaseOrderRecord[];
   pathname: string;
@@ -66,6 +68,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
   onOpenQBOQueue,
   onOpenProductManager,
   onOpenCreateNew,
+  onOpenReset,
   roleScopedData,
   purchaseOrders,
   pathname,
@@ -89,6 +92,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
     { id: 'barcode-manager', label: 'Barcode list', icon: QrCode, visible: canUseOperation(viewAsRole, 'barcode'), onSelect: onOpenProductManager },
     { id: 'barcode-scanner', label: 'Scan barcode', icon: Camera, visible: canUseOperation(viewAsRole, 'scanner'), onSelect: onOpenScanner },
     { id: 'install-app', label: 'Install app', icon: Smartphone, visible: canUseOperation(viewAsRole, 'pwa'), onSelect: onOpenPWAInstall },
+    { id: 'reset', label: 'Reset sample data', icon: RotateCcw, visible: true, onSelect: onOpenReset },
   ].filter((item) => item.visible);
 
   const handleLinkClick = (event: React.MouseEvent<HTMLAnchorElement>, view: AppView) => {

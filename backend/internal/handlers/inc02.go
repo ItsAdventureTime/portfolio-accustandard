@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"math"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 
@@ -1536,43 +1535,4 @@ func DeleteSOARow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respondJSON(w, http.StatusOK, map[string]interface{}{"deleted": true, "id": deleted.ID, "salesInvoiceNo": deleted.SalesInvoiceNo, "rows": rows})
-}
-
-// --- Demo reset ---
-
-func ResetDemoData(w http.ResponseWriter, r *http.Request) {
-	actor, ok := requireRoles(w, r, "Admin")
-	if !ok {
-		return
-	}
-	if !strings.EqualFold(strings.TrimSpace(os.Getenv("APP_ENV")), "demo") {
-		respondJSON(w, http.StatusForbidden, map[string]string{"error": "Demo reset is only available when APP_ENV=demo."})
-		return
-	}
-	var counts map[string]int64
-	txErr := db.DB.Transaction(func(tx *gorm.DB) error {
-		if err := db.TruncateDemoData(tx); err != nil {
-			return err
-		}
-		if err := db.SeedDemoData(tx); err != nil {
-			return err
-		}
-		if err := writeAuditEntry(tx, actor.Role, "Reset demo data to the canonical synthetic dataset"); err != nil {
-			return err
-		}
-		var err error
-		counts, err = db.DemoCounts(tx)
-		if err != nil {
-			return err
-		}
-		return nil
-	})
-	if txErr != nil {
-		respondWorkflowError(w, txErr)
-		return
-	}
-	respondJSON(w, http.StatusOK, map[string]interface{}{
-		"status": "RESET",
-		"counts": counts,
-	})
 }

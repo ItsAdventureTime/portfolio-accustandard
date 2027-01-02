@@ -166,6 +166,17 @@ export async function deleteSoaRow(id: string) {
   }, { strict: true });
 }
 
+export interface DemoStatus {
+  /** Someone changed the sample data since the last reset. */
+  changed: boolean;
+  /** When the data resets by itself, or null if it is unchanged or the automatic reset is off. */
+  resetsAt: string | null;
+}
+
+export async function getDemoStatus() {
+  return fetchApi<DemoStatus>('/demo/status');
+}
+
 export async function resetDemo() {
   return fetchApi<any>('/demo/reset', {
     method: 'POST',

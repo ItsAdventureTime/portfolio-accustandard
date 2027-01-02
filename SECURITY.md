@@ -9,9 +9,9 @@ The demo has no login page, password store, or server-side session. Protected AP
 - `APP_ENV=demo` must be set. Outside demo mode, every protected route returns `503` and fails closed.
 - The request must carry a valid `X-Demo-Role` header from the allowed role list: `Admin`, `Board Chairman`, `General Manager`, `Bookkeeper`, `Warehouse`, `Marketing`, or `Sales`.
 
-The server resolves the simulated actor from that header and request context. Approval handlers do not accept a caller-supplied JSON role. Routes that serve specific operations also check the allowed roles, for example `Admin` for `POST /api/v1/demo/reset`, `Bookkeeper`/`Admin`/`General Manager` for vendor invoice and SOA row mutations, and `Warehouse`/`Admin`/`General Manager` for stock additions.
+The server resolves the simulated actor from that header and request context. Approval handlers do not accept a caller-supplied JSON role. Routes that serve specific operations also check the allowed roles, for example `Bookkeeper`/`Admin`/`General Manager` for vendor invoice and SOA row mutations, and `Warehouse`/`Admin`/`General Manager` for stock additions.
 
-The header can be forged by any caller, so treat the demo as a shared, public, synthetic sandbox. Do not store real company data in it. Anyone with a valid role value can mutate the shared demo database, and the offline browser fallback is not persisted at all. The in-app role selector is a labeled simulation and is not an authorization boundary.
+The header can be forged by any caller, so treat the demo as a shared, public, synthetic sandbox. Do not store real company data in it. Anyone with a valid role value can mutate the shared demo database, and the offline browser fallback is not persisted at all. The sample data resets an hour after the last change, and any role can reset it sooner with `POST /api/v1/demo/reset`. A reset limits how long unwanted text stays visible, but it does not prevent abuse. The in-app role selector is a labeled simulation and is not an authorization boundary.
 
 ## Real authentication is out of scope
 

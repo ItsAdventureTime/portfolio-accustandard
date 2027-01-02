@@ -84,6 +84,7 @@ assert services["app"]["environment"]["DATABASE_PASSWORD_FILE"] == (
     "/run/secrets/postgres_password"
 )
 assert services["app"]["environment"]["APP_ENV"] == "demo"
+assert services["app"]["environment"]["DEMO_RESET_AFTER"] == "1h"
 assert services["app"]["environment"]["STATIC_DIR"] == "/app/public"
 assert services["app"]["environment"]["CORS_ALLOWED_ORIGINS"] == (
     "https://accustandard.delegateops.business"
