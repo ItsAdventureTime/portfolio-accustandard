@@ -55,6 +55,13 @@ The first independent review of Increment 06 ran on 2027-01-02 against the Go AP
 
 ## Validation record
 
+### 2027-01-02 Files kept out of the public repository
+
+- `.gitignore` now also covers Cloudflare secret files (`.dev.vars`), tunnel credentials, browser recordings (`.har`), spreadsheets and mail exports, screenshots outside `docs/images/`, backups, and the local folders of AI tools. `.dockerignore` has the matching secret rules.
+- `git ls-files -ci --exclude-standard` lists nothing, so no tracked file breaks a rule. Sample paths confirmed that private files are ignored and that source files, migrations, fonts, and guide images are not.
+- The published files and all 27 published commits were searched for keys, tokens, passwords, email addresses, phone and tax numbers, personal folder paths, and office documents. None held a secret or client file.
+- Not run: the website build, because the build container did not start. No source file changed.
+
 ### 2027-01-02 Lists, links, and motion
 
 - Every record list now uses `RecordTable`, including the approvals on the Dashboard, purchase orders, and receiving. Document numbers and counts on the Dashboard open that record or filtered list.

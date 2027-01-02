@@ -51,7 +51,10 @@ Before you commit, check the branch, the staged files, and the diff for secrets 
 ```bash
 git status --short
 git diff --check
+git ls-files -ci --exclude-standard
 ```
+
+The last command lists tracked files that `.gitignore` should keep out. It must print nothing. If it lists a file, run `git rm --cached <file>`, which keeps your local copy. A secret that has reached GitHub counts as leaked, so [revoke or replace it first](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository). Deleting the file later is not enough.
 
 ## Publish to GitHub
 

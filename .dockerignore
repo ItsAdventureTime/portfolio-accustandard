@@ -19,8 +19,12 @@ nope-2027
 might-be-deleted
 .cloudflare
 .deploy-*-release
+.wrangler
 .env
 .env.*
+.envrc
+.dev.vars*
+.cloudflared
 *.pem
 *.key
 *.crt
@@ -43,6 +47,7 @@ compose*.yml
 # Nested credentials and release artifacts
 **/.env
 **/.env.*
+**/.dev.vars*
 **/secrets
 **/*secret*.txt
 **/*password*.txt

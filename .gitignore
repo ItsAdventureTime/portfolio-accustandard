@@ -1,52 +1,106 @@
+# Keep this public repository free of secrets, client data, and local notes.
+# A rule here does not remove a file that Git already tracks.
+# This must print nothing: git ls-files -ci --exclude-standard
+
 # Secrets and credentials
 .env
 .env.*
 !.env.example
+.envrc
+.dev.vars*
+!.dev.vars.example
 secrets/
 **/secrets.*
 *secret*.txt
 *password*.txt
 *token*.txt
-credentials.json
+*credentials*.json
 *service-account*.json
 .aws/
 .azure/
 .gcp/
+.cloudflared/
+.ssh/
+.gnupg/
 .netrc
 .npmrc
+.pgpass
+.git-credentials
 *.pem
 *.key
 *.crt
 *.cert
 *.p12
 *.pfx
+*.p8
+*.ppk
+*.gpg
+*.age
 *.jks
+*.keystore
 *.kdbx
 *.kubeconfig
 id_rsa*
+id_ecdsa*
 id_ed25519*
+# Browser network recordings can hold cookies and tokens
+*.har
 
 # Client documents and photos. Only fictional data belongs in this repository.
 *.doc
 *.docx
 *.xls
 *.xlsx
+*.xlsm
+*.csv
+*.tsv
+*.ppt
+*.pptx
+*.odt
+*.ods
+*.rtf
 *.pdf
+*.eml
+*.msg
 *.jpg
 *.jpeg
 *.heic
+*.tif
+*.tiff
+*.webp
+*.mov
+*.mp4
+# Screenshots stay local unless they are in docs/images
+*.png
+!/docs/images/*.png
 
 # Retired files and local working notes
 /nope-2027/
 /might-be-deleted/
 /docs/agent/
-/.agents/
-/.claude/
-/.impeccable/
-/.cloudflare/
-/.serena/
 /GATES.md
+
+# AI tools and their local settings. AGENTS.md and CLAUDE.md are public on purpose.
+/.agents/
+/.antislop-pixel/
+/.claude/
+/.codex/
+/.cursor/
+/.gemini/
+/.impeccable/
+/.lean-ctx/
+/.opencode/
+/.serena/
+/.unslop-anything/
+/anti-slop/
+/.mcp.json
 /skills-lock.json
+AGENTS.override.md
+CLAUDE.local.md
+
+# Cloudflare build output and local state
+/.cloudflare/
+.wrangler/
 
 # Database files and archives
 *.dump
@@ -54,16 +108,25 @@ id_ed25519*
 *.sqlite
 *.sqlite3
 *.db
+*.db-shm
+*.db-wal
 *.bak
 *.backup
 pgdata/
 postgres-data/
 db-data/
+/backups/
 /release/
 *.tar
 *.tar.gz
 *.tgz
 *.zip
+*.7z
+*.rar
+*.dmg
+# Git history exports
+*.bundle
+*.git/
 
 # Node.js and Next.js
 node_modules/
@@ -72,6 +135,8 @@ node_modules/
 /out/
 /build/
 /coverage/
+/playwright-report/
+/test-results/
 .eslintcache
 *.tsbuildinfo
 next-env.d.ts
@@ -87,6 +152,11 @@ go.work.sum
 *.out
 *.prof
 *.coverprofile
+
+# Patches and merge leftovers
+*.orig
+*.rej
+*.patch
 
 # Local Compose overrides
 compose.override.y*ml
