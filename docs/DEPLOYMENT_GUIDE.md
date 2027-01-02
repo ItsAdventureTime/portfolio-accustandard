@@ -277,6 +277,7 @@ Install minor updates, such as 19.0 to 19.1, soon after they come out. They fix 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
 | `pull access denied for accustandard-portfolio-app` during `docker compose pull` | The app image is local-only and was not built yet, or an older `compose.yaml` lacked `pull_policy: never` | Ensure `pull_policy: never` is under `services.app`, build the image with `docker build -t accustandard-portfolio-app:latest -f deploy/demo/Dockerfile .` from the repo root, then rerun `docker compose pull && docker compose up -d --force-recreate` |
+| `docker build` fails with `failed to connect to the docker API` and names a socket outside `~/.orbstack` | Docker still uses the builder of another app, which is stopped or removed | Check that `docker context show` prints `orbstack`, run `docker buildx use orbstack`, then build again |
 | Mac browser cannot open `http://accustandard-portfolio-app:8080` or `:80` | `accustandard-portfolio-app` is a Docker-internal hostname on `cloudflared-network`, and port `80` is unused | Open `https://accustandard-portfolio-app.orb.local` or `https://app.accustandard-portfolio.orb.local` on macOS |
 | `https://accustandard.delegateops.business` returns `502 Bad Gateway` | Containers are stopped, `cloudflared` is not on `cloudflared-network`, or Cloudflare Zero Trust points to the wrong hostname/port | Confirm `docker compose ps` shows both containers `(healthy)`, confirm `cloudflared` shares `cloudflared-network`, and set the Zero Trust service URL to `HTTP` `accustandard-portfolio-app:8080` |
 | `no such file or directory` for `./secrets/postgres_password.txt` | Secret file has not been created in the same folder as `compose.yaml` | Run Step 2 under Option A to create `secrets/postgres_password.txt` with mode `700`/`600` |
@@ -285,6 +286,7 @@ Install minor updates, such as 19.0 to 19.1, soon after they come out. They fix 
 
 ## Official references
 
+- [docker buildx use](https://docs.docker.com/reference/cli/docker/buildx/use/)
 - [Docker Compose pull_policy](https://docs.docker.com/reference/compose-file/services/#pull_policy)
 - [Docker Compose Secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
 - [Docker Compose Networking](https://docs.docker.com/compose/how-tos/networking/)
