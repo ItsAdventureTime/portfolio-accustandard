@@ -1,10 +1,10 @@
 # Contributing
 
-This guide covers how to change, check, commit, and publish the AccuStandard demo. Start with [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md), which separates what the server really does from what the demo only simulates.
+This guide covers how to change, check, commit, and publish the AccuStandard demo. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), which describes what the server does, and [`SECURITY.md`](SECURITY.md), which explains what the demo only simulates.
 
 ## Before you change anything
 
-- Read [`AGENTS.md`](AGENTS.md), [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md), and the guide for the part you will touch.
+- Read [`docs/STYLE_GUIDE.md`](docs/STYLE_GUIDE.md) and the guide for the part you will touch.
 - Check the current official documentation of the framework or tool involved. Next.js 16 differs from earlier versions, and its own guides ship in `node_modules/next/dist/docs/`. If that research changes a runtime, security, accessibility, deployment, or dependency rule, note the source in the affected guide.
 - Keep API contracts, role limits, COSO controls, and the line between demo and production as they are, unless the task is to change them.
 
@@ -34,7 +34,7 @@ One database test needs PostgreSQL 19. It is skipped unless `ACCUSTANDARD_TEST_D
 
 `npm run build` uses Webpack because that is the export path we have tested. Keep the flag until a build proves that the default works too.
 
-Record the exact checks and results in `docs/IMPLEMENTATION_STATUS.md`. If a check could not run, say so. For a change to documents only, say that no build ran.
+Keep a record of the exact checks and their results. If a check could not run, say so. For a change to documents only, say that no build ran.
 
 ## Documents
 

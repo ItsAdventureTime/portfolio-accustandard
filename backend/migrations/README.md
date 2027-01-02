@@ -1,6 +1,6 @@
 # Demo migration boundary
 
-See [`docs/IMPLEMENTATION_STATUS.md`](../../docs/IMPLEMENTATION_STATUS.md) before treating any SQL file as an acceptance migration. The current runtime is a portfolio demo and does not run a production migration chain.
+Do not treat any SQL file here as an acceptance migration. The current runtime is a portfolio demo and does not run a production migration chain.
 
 ## Startup order
 

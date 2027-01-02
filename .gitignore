@@ -78,9 +78,12 @@ id_ed25519*
 /nope-2027/
 /might-be-deleted/
 /docs/agent/
+/docs/IMPLEMENTATION_STATUS.md
 /GATES.md
 
-# AI tools and their local settings. AGENTS.md and CLAUDE.md are public on purpose.
+# AI tools: instructions and local settings
+AGENTS.md
+CLAUDE.md
 /.agents/
 /.antislop-pixel/
 /.claude/

@@ -4,7 +4,7 @@
 **Updated:** 2027-01-02
 **Scope:** Next.js letterhead shell, Dashboard, Purchasing and receiving, shared interaction patterns, and feature modules
 
-This guide records the visual language and interaction contract for the portfolio demo. It follows [`DESIGN.md`](../DESIGN.md) and complements the verification record in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+This guide records the visual language and interaction contract for the portfolio demo. It follows [`DESIGN.md`](../DESIGN.md).
 
 ## Brand and visual system
 
@@ -69,7 +69,7 @@ Before merging a visual or interaction change:
 - [ ] Test Back, Forward, and reload on `?view=` URLs, with a filter set, by clicking. Chrome skips history entries that a script created without a click.
 - [ ] Keyboard-test menus, expanding rows, sortable headers, and dialogs; verify focus is visible and not obscured behind the header.
 - [ ] Run `npm run lint`, `npx tsc --noEmit`, `npm run build`, and `cd backend && go vet ./... && go test ./...`.
-- [ ] Record only checks that actually ran in [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+- [ ] Record only checks that actually ran.
 
 ## Standards and references
 

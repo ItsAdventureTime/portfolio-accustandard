@@ -138,4 +138,4 @@ The demo runs as two containers through OrbStack Compose (`name: accustandard-po
 
 `scripts/launch-orbstack-demo.sh` handles OrbStack startup, the external tunnel network, the file secret at `~/docker/portfolio/accustandard/secrets/postgres_password.txt` (mode `700` directory and `600` file), image build or archive load, and Compose startup with probes. See [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) for operator steps and Cloudflare Tunnel routing.
 
-Production identity, sessions, and server-enforced authorization remain outside this demo's claim. See [`SECURITY.md`](../SECURITY.md) and [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+Production identity, sessions, and server-enforced authorization remain outside this demo's claim. See [`SECURITY.md`](../SECURITY.md).

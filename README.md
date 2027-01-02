@@ -105,7 +105,7 @@ npm run lint && npx tsc --noEmit && npm run seed:check && npm run build
 cd backend && go vet ./... && go test ./...
 ```
 
-[`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md) lists which checks ran, when, and what has not been tested.
+The app has not been tested yet in Safari or Firefox, with a screen reader, or on a real phone.
 
 ## Documentation
 
@@ -113,7 +113,6 @@ cd backend && go vet ./... && go test ./...
 | :--- | :--- |
 | [Architecture](docs/ARCHITECTURE.md) | Frontend, server, database startup, API routes, and control rules |
 | [Deployment guide](docs/DEPLOYMENT_GUIDE.md) | OrbStack, Cloudflare Tunnel, resets, and troubleshooting |
-| [Implementation status](docs/IMPLEMENTATION_STATUS.md) | What works, what is simulated, and the test record |
 | [Product](PRODUCT.md) | Users, purpose, and limits of the demo |
 | [Design system](DESIGN.md) | Colors, type, components, and motion |
 | [UI and accessibility guide](docs/UI_UX_ACCESSIBILITY_GUIDE.md) | Interaction rules and the WCAG 2.2 checklist |
