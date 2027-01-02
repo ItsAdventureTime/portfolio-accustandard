@@ -21,5 +21,5 @@ export default defineConfig([
       'react/no-unescaped-entities': 'off',
     },
   },
-  globalIgnores(['.next/**', 'out/**', 'node_modules/**', 'nope-2027/**', '.impeccable/**']),
+  globalIgnores(['.next/**', 'out/**', 'node_modules/**', 'nope-2027/**', 'might-be-deleted/**', '.impeccable/**']),
 ]);

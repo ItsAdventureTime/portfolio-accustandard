@@ -37,6 +37,7 @@
   ],
   "exclude": [
     "node_modules",
-    "nope-2027"
+    "nope-2027",
+    "might-be-deleted"
   ]
 }

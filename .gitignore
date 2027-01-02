@@ -38,6 +38,7 @@ id_ed25519*
 
 # Retired files and local working notes
 /nope-2027/
+/might-be-deleted/
 /docs/agent/
 /.agents/
 /.claude/
